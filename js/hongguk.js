@@ -470,7 +470,8 @@
       luckEarth: luckEarth, luckHeaven: luckHeaven, smallLuck: sl,
       age: { korean: koreanAge, fullYears: Math.floor(months / 12), fullMonths: ((months % 12) + 12) % 12 },
       daeun: { su: du.su, forward: forward, list: daeun, days: du.days, jie: du.jie },
-      monthZhi: monthGz[1]
+      monthZhi: monthGz[1],
+      shinsal: shinsal(pillars)
     };
   }
 
@@ -517,21 +518,20 @@
     return { sectors: sectors, strength: strength, relations: rels, chong: chong, flows: flows(result, band, sectors, strength) };
   }
 
-  // 통기 흐름: 世 의 각 수에서 출발해 한 번에 한 곳으로만 갑니다.
+  // 통기 흐름: 모든 수는 한 곳으로만 갑니다 (사용자 지정).
   // 갈 수 있는 곳: 시계방향 다음 칸(生), 가로질러 한 칸 건너 칸(剋). 그중 마주보는 궁이면 冲.
-  // 우선순위 冲 > 眞生 > 眞剋 > 假生 > 假剋, 같으면 더 강한 칸. 한 수는 한 곳으로만 갑니다.
+  // 우선순위 冲 > 眞生 > 眞剋 > 假生 > 假剋, 같으면 더 강한 칸.
+  // 世의 수에서 출발해 화살표를 따라가며 世로 돌아오는지 봅니다.
   var FLOW_RANK = { '冲': 0, '眞生': 1, '眞剋': 2, '假生': 3, '假剋': 4 };
   var OPPOSITE = { 1: 9, 9: 1, 8: 2, 2: 8, 3: 7, 7: 3, 4: 6, 6: 4 };
   function flows(result, band, sectors, strength) {
     var where = {};
     SECTORS.forEach(function (s) { sectors[s].forEach(function (it) { where[it.palace] = { s: s, it: it }; }); });
-    function candidates(node, visited) {
+    function best(node) {
       var out = [], i = SECTORS.indexOf(node.s);
       var op = OPPOSITE[node.it.palace];
-      // 시계방향 다음 칸(生)과 가로질러 한 칸 건너 칸(剋)으로만 감. 그 가운데 마주보는 궁이면 冲.
       [SECTORS[(i + 1) % 5], SECTORS[(i + 2) % 5]].forEach(function (ts) {
         sectors[ts].forEach(function (b) {
-          if (visited[b.palace]) return;
           var t = b.palace === op ? '冲' : relation(node.it.num, b.num);
           if (t) out.push({ to: where[b.palace], type: t });
         });
@@ -541,20 +541,63 @@
           strength[y.to.s].score - strength[x.to.s].score ||
           x.to.it.palace - y.to.it.palace;
       });
-      return out;
+      return out[0] || null;
     }
-    return sectors['世'].map(function (st) {
-      var visited = {}, node = where[st.palace], steps = [];
-      visited[st.palace] = true;
-      while (steps.length < 1) {
-        var c = candidates(node, visited)[0];
-        if (!c) break;
-        steps.push({ from: node.it, fromS: node.s, to: c.to.it, toS: c.to.s, type: c.type });
-        visited[c.to.it.palace] = true;
-        node = c.to;
-      }
-      return { start: st, steps: steps };
+    var edges = {};
+    Object.keys(where).forEach(function (p) {
+      var n = where[p], c = best(n);
+      if (c) edges[p] = { from: n.it, fromS: n.s, to: c.to.it, toS: c.to.s, type: c.type };
     });
+    var paths = sectors['世'].map(function (st) {
+      var seen = {}, p = st.palace, steps = [], end = 'stop';
+      seen[p] = true;
+      while (edges[p]) {
+        var e = edges[p];
+        steps.push(e);
+        p = e.to.palace;
+        if (where[p].s === '世') { end = 'return'; break; }
+        if (seen[p]) { end = 'loop'; break; }
+        seen[p] = true;
+      }
+      return { start: st, steps: steps, end: end };
+    });
+    return { edges: edges, paths: paths };
+  }
+
+  // ---------------------------------------------------------------- 삼형·삼살 (사주 지지 기준)
+  var SANXING = [
+    { name: '三刑', kind: '寅巳申 無恩之刑', set: '寅巳申' },
+    { name: '三刑', kind: '丑戌未 恃勢之刑', set: '丑戌未' },
+    { name: '相刑', kind: '子卯 無禮之刑', set: '子卯' }
+  ];
+  var SANSHA = { '申': '巳午未', '子': '巳午未', '辰': '巳午未', '寅': '亥子丑', '午': '亥子丑', '戌': '亥子丑',
+    '巳': '寅卯辰', '酉': '寅卯辰', '丑': '寅卯辰', '亥': '申酉戌', '卯': '申酉戌', '未': '申酉戌' };
+  function shinsal(pillars) {
+    var keys = ['year', 'month', 'day', 'hour'], lab = { year: '年', month: '月', day: '日', hour: '時' };
+    var zs = keys.map(function (k) { return { z: pillars[k][1], k: lab[k] }; });
+    var groups = [];
+    SANXING.forEach(function (g) {
+      var hit = zs.filter(function (x) { return g.set.indexOf(x.z) >= 0; });
+      var kinds = {};
+      hit.forEach(function (x) { kinds[x.z] = true; });
+      var n = Object.keys(kinds).length;
+      if (n >= 2) groups.push({ name: n === g.set.length ? g.name : '刑', detail: g.kind, members: hit });
+    });
+    // 자형: 辰辰 午午 酉酉 亥亥
+    '辰午酉亥'.split('').forEach(function (z) {
+      var hit = zs.filter(function (x) { return x.z === z; });
+      if (hit.length >= 2) groups.push({ name: '自刑', detail: z + z + ' 自刑', members: hit });
+    });
+    // 삼살: 연지 기준 겁살·재살·천살 지지가 사주에 있으면
+    var ss = SANSHA[pillars.year[1]];
+    var hitS = zs.filter(function (x, i) { return i > 0 && ss.indexOf(x.z) >= 0; });
+    var sansha = { set: ss, names: ['劫殺', '災殺', '天殺'], members: hitS };
+    if (hitS.length) groups.push({ name: '三殺', detail: '年支 ' + pillars.year[1] + ' 기준 ' + ss + ' (劫·災·天殺)', members: hitS });
+    groups.forEach(function (g) {
+      g.palaces = [];
+      g.members.forEach(function (m) { var p = ZHI_PALACE[m.z]; if (g.palaces.indexOf(p) < 0) g.palaces.push(p); });
+    });
+    return { groups: groups, sansha: sansha };
   }
 
   var RULE_NOTES = [
@@ -568,7 +611,9 @@
     { ok: false, text: '남자 명조의 대운·소운 방향 (참고 화면이 모두 여자)' },
     { ok: false, text: '홍국 팔문 붙이는 법 (지금은 연국 시가팔문을 표시)' },
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
-    { ok: false, text: '통기 흐름이 도착한 수에서 계속 이어지는지 (지금은 한 걸음만), 冲의 기준 (지금은 生·剋 방향 안에서 마주보는 궁), 같은 순위일 때 강한 곳 판단 (지금은 개수 + 월령)' }
+    { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
+    { ok: false, text: '冲의 기준 (지금은 生·剋 방향 안에서 마주보는 궁), 같은 순위일 때 강한 곳 판단 (지금은 개수 + 월령)' },
+    { ok: false, text: '삼형·삼살 기준: 지금은 사주 네 지지로 찾고, 그 지지가 있는 궁의 수를 통기도에서 묶음 (삼살은 연지 기준)' }
   ];
 
   return {

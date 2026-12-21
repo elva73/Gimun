@@ -3,7 +3,7 @@
   'use strict';
   var H = window.Hongguk;
   var form = document.getElementById('input-form');
-  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false };
+  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false, showSide: true };
   var STORE = 'gimun.lastInput';
 
   function $(id) { return document.getElementById(id); }
@@ -154,7 +154,7 @@
             '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + c.god.slice(-1) + '</span></div>';
         }
         html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
-          '<div class="p-name">' + c.name + '</div>' +
+          '<div class="p-name">' + c.name + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
           '<div class="p-ages">' + ages + '</div>' +
           '</div>';
       });
@@ -168,7 +168,7 @@
     document.querySelectorAll('#band-seg input').forEach(function (i) { i.checked = i.value === state.band; });
     var dl = selectedDaeun();
     var data = window.Tonggi.draw($('tonggi'), r, {
-      band: state.band, types: state.types, onlyShi: state.onlyShi, showAll: state.showAll,
+      band: state.band, types: state.types, onlyShi: state.onlyShi, showAll: state.showAll, showSide: state.showSide,
       highlight: dl ? { palace: dl.palace, band: dl.from <= 45 ? 'earth' : 'heaven' } : null
     });
     var bands = state.band === 'both' ? ['earth', 'heaven'] : [state.band];
@@ -187,16 +187,21 @@
     $('tonggi-strength').innerHTML = st;
 
     var fl = '<div class="flow-list">';
+    var END = { 'return': '世로 돌아옴', loop: '世로 못 돌아오고 맴돎', stop: '더 갈 곳 없음' };
     bands.forEach(function (b) {
       fl += '<div><b>' + names[b] + ' 通氣</b></div>';
-      data[b].flows.forEach(function (f) {
-        var st = f.steps[0];
+      data[b].flows.paths.forEach(function (f) {
         fl += '<div>世 ' + H.HANNUM[f.start.num] + '<small>(' + H.PALACE[f.start.palace] + ')</small>';
-        if (st) fl += '<span class="t" style="color:' + window.Tonggi.COLORS[st.type] + '">' + st.type + '</span>' + st.toS + ' ' + H.HANNUM[st.to.num] + '<small>(' + H.PALACE[st.to.palace] + ')</small>';
-        else fl += ' : 갈 곳 없음';
-        fl += '</div>';
+        f.steps.forEach(function (st) {
+          fl += '<span class="t" style="color:' + window.Tonggi.COLORS[st.type] + '">' + st.type + '</span>' + st.toS + ' ' + H.HANNUM[st.to.num] + '<small>(' + H.PALACE[st.to.palace] + ')</small>';
+        });
+        fl += ' <small class="end-' + f.end + '">· ' + END[f.end] + '</small></div>';
       });
     });
+    var sg = r.shinsal.groups;
+    fl += '<div><b>三刑 · 三殺</b></div>' + (sg.length ? sg.map(function (g) {
+      return '<div>' + g.name + ' : ' + g.members.map(function (m) { return m.k + '支 ' + m.z; }).join(', ') + ' <small>(' + g.detail + ' · ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮)</small></div>';
+    }).join('') : '<div><small>없음</small></div>');
     fl += '</div>';
     var rl = fl;
     if (state.showAll) bands.forEach(function (b) {
@@ -268,7 +273,8 @@
     renderTonggi(state.result);
   });
   $('rel-toggles').addEventListener('change', function (e) {
-    if (e.target.value === 'showAll') { state.showAll = e.target.checked; $('type-toggles').hidden = !state.showAll; }
+    if (e.target.value === 'showSide') state.showSide = e.target.checked;
+    else if (e.target.value === 'showAll') { state.showAll = e.target.checked; $('type-toggles').hidden = !state.showAll; }
     else if (e.target.value === 'onlyShi') state.onlyShi = e.target.checked;
     else state.types[e.target.value] = e.target.checked;
     renderTonggi(state.result);

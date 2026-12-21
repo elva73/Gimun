@@ -145,3 +145,6 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .rules li { margin: 3px 0; }
 .rules li.todo { color: #b45309; }
 .form-error { color: var(--red); margin: 0; width: 100%; }
+.ss { font-size: 10px; padding: 0 3px; border-radius: 3px; color: #fff; }
+.ss-sa { background: #d97706; } .ss-xing { background: #0284c7; }
+.end-return { color: #4ade80; } .end-loop, .end-stop { color: #fca5a5; }

@@ -99,20 +99,41 @@
     var relLayer = el('g', {}, svg);
     bands.forEach(function (b) {
       var pos = positions[b];
-      // 통기 흐름 (굵은 화살표)
-      data[b].flows.forEach(function (f) {
-        f.steps.forEach(function (st) {
-          var s2 = shorten(pos[st.from.palace], pos[st.to.palace], 16);
-          el('line', { x1: s2.x1, y1: s2.y1, x2: s2.x2, y2: s2.y2, stroke: COLORS[st.type], 'stroke-width': 3.2, 'marker-end': arrowId[st.type] }, relLayer);
-          var mx = (s2.x1 + s2.x2) / 2, my = (s2.y1 + s2.y2) / 2;
-          el('rect', { x: mx - 15, y: my - 9, width: 30, height: 16, rx: 4, fill: '#121418', stroke: COLORS[st.type], 'stroke-width': 1 }, relLayer);
-          el('text', { x: mx, y: my + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, fill: COLORS[st.type] }, relLayer, st.type);
-        });
+      // 통기 흐름: 모든 수의 한 갈래 화살표, 世에서 이어지는 길은 굵게
+      var onPath = {};
+      data[b].flows.paths.forEach(function (pth) { pth.steps.forEach(function (st) { onPath[st.from.palace] = true; }); });
+      Object.keys(data[b].flows.edges).forEach(function (k) {
+        var st = data[b].flows.edges[k], main = onPath[k];
+        if (!main && !opts.showSide) return;
+        var s2 = shorten(pos[st.from.palace], pos[st.to.palace], 16);
+        el('line', { x1: s2.x1, y1: s2.y1, x2: s2.x2, y2: s2.y2, stroke: COLORS[st.type], 'stroke-width': main ? 3.2 : 1.4,
+          'stroke-dasharray': main ? '' : '5 4', opacity: main ? 1 : 0.6, 'marker-end': arrowId[st.type] }, relLayer);
+        if (!main) return;
+        var mx = (s2.x1 + s2.x2) / 2, my = (s2.y1 + s2.y2) / 2;
+        el('rect', { x: mx - 15, y: my - 9, width: 30, height: 16, rx: 4, fill: '#121418', stroke: COLORS[st.type], 'stroke-width': 1 }, relLayer);
+        el('text', { x: mx, y: my + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, fill: COLORS[st.type] }, relLayer, st.type);
+      });
+      // 삼형·삼살 묶음
+      (result.shinsal.groups || []).forEach(function (g, gi) {
+        var pts = g.palaces.map(function (p) { return pos[p]; }).filter(Boolean);
+        if (!pts.length) return;
+        var col = g.name === '三殺' ? '#f59e0b' : '#38bdf8';
+        var cx = 0, cy = 0;
+        pts.forEach(function (q) { cx += q.x; cy += q.y; });
+        cx /= pts.length; cy /= pts.length;
+        pts.sort(function (u, v) { return Math.atan2(u.y - cy, u.x - cx) - Math.atan2(v.y - cy, v.x - cx); });
+        if (pts.length === 1) {
+          el('circle', { cx: pts[0].x, cy: pts[0].y - 1, r: 20, fill: 'none', stroke: col, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, relLayer);
+        } else {
+          var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + q.x + ',' + q.y; }).join(' ') + ' Z';
+          el('path', { d: d, fill: col, 'fill-opacity': 0.08, stroke: col, 'stroke-width': 14, 'stroke-opacity': 0.25, 'stroke-linejoin': 'round' }, relLayer);
+        }
+        el('text', { x: pts[0].x, y: pts[0].y - 22, 'text-anchor': 'middle', 'font-size': 10, fill: col }, relLayer, g.name);
       });
       if (!opts.showAll) return;
       data[b].relations.forEach(function (r) {
         if (!r.type || !opts.types[r.type]) return;
-        if (r.from.palace === r.from.palace && data[b].flows.some(function (f) { return f.steps.some(function (st) { return st.from.palace === r.from.palace && st.to.palace === r.to.palace; }); })) return;
+        var fe = data[b].flows.edges[r.from.palace]; if (fe && fe.to.palace === r.to.palace) return;
         if (opts.onlyShi && r.fromS !== '世' && r.toS !== '世') return;
         var s = shorten(pos[r.from.palace], pos[r.to.palace], 15);
         el('line', {
