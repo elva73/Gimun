@@ -86,18 +86,22 @@
           </div>
           <svg id="tonggi" viewBox="0 0 440 440" role="img" aria-label="통기도"></svg>
           <div class="rel-toggles" id="rel-toggles">
+            <label class="only-shi"><input type="checkbox" value="showAll"> 다른 관계도 흐리게 보기</label>
+            <span id="type-toggles" hidden>
+            <label class="t-ch"><input type="checkbox" value="冲" checked> 冲</label>
             <label class="t-zs"><input type="checkbox" value="眞生" checked> 眞生</label>
             <label class="t-zk"><input type="checkbox" value="眞剋" checked> 眞剋</label>
-            <label class="t-gs"><input type="checkbox" value="假生"> 假生</label>
-            <label class="t-gk"><input type="checkbox" value="假剋"> 假剋</label>
-            <label class="t-ch"><input type="checkbox" value="冲" checked> 冲</label>
-            <label class="only-shi"><input type="checkbox" value="onlyShi" checked> 世 관련만</label>
+            <label class="t-gs"><input type="checkbox" value="假生" checked> 假生</label>
+            <label class="t-gk"><input type="checkbox" value="假剋" checked> 假剋</label>
+            <label><input type="checkbox" value="onlyShi" checked> 世 관련만</label>
+            </span>
           </div>
           <div id="tonggi-strength"></div>
           <div id="tonggi-rels"></div>
           <div class="legend">
-            <b>[通氣 優先順位]</b>
+            <b>[通氣 優先順位] 世의 수에서 한 곳으로만 감</b>
             <ol>
+              <li>冲 : 生·剋 방향 가운데 마주 보는 궁</li>
               <li>眞生 : 陽이 陰을 生하거나 陰이 陽을 生</li>
               <li>眞剋 : 陽이 陽을 剋하거나 陰이 陰을 剋</li>
               <li>假生 : 陽이 陽을 生하거나 陰이 陰을 生</li>

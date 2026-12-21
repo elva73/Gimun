@@ -123,7 +123,11 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .band-seg label + label { border-color: #3a3d44; }
 #tonggi { width: 100%; max-width: 440px; display: block; margin: 0 auto; font-family: var(--font-hanja); }
 .rel-toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; margin: 6px 0; }
-.rel-toggles .only-shi { color: #e9e9ea; border-left: 1px solid #3a3d44; padding-left: 10px; }
+.rel-toggles .only-shi { color: #e9e9ea; }
+#type-toggles { display: inline-flex; flex-wrap: wrap; gap: 10px; }
+#type-toggles[hidden] { display: none; }
+.flow-list { font-size: 15px; line-height: 1.8; margin-top: 8px; font-family: var(--font-hanja); text-align: center; }
+.flow-list .t { font-size: 12px; padding: 1px 5px; border-radius: 4px; border: 1px solid; margin: 0 4px; }
 .rel-toggles label { display: inline-flex; gap: 3px; align-items: center; }
 .t-zs { color: #4ade80; } .t-gs { color: #a7f3c0; } .t-zk { color: #f87171; } .t-gk { color: #fca5a5; } .t-ch { color: #c084fc; }
 .st-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }

@@ -514,7 +514,47 @@
       var a = result.palaces[pr[0]][band], b = result.palaces[pr[1]][band];
       return { a: { palace: pr[0], num: a }, b: { palace: pr[1], num: b }, rel: relation(a, b) || relation(b, a) || (elemOf(a) === elemOf(b) ? '比和' : '') };
     });
-    return { sectors: sectors, strength: strength, relations: rels, chong: chong };
+    return { sectors: sectors, strength: strength, relations: rels, chong: chong, flows: flows(result, band, sectors, strength) };
+  }
+
+  // 통기 흐름: 世 의 각 수에서 출발해 한 번에 한 곳으로만 갑니다.
+  // 갈 수 있는 곳: 시계방향 다음 칸(生), 가로질러 한 칸 건너 칸(剋). 그중 마주보는 궁이면 冲.
+  // 우선순위 冲 > 眞生 > 眞剋 > 假生 > 假剋, 같으면 더 강한 칸. 한 수는 한 곳으로만 갑니다.
+  var FLOW_RANK = { '冲': 0, '眞生': 1, '眞剋': 2, '假生': 3, '假剋': 4 };
+  var OPPOSITE = { 1: 9, 9: 1, 8: 2, 2: 8, 3: 7, 7: 3, 4: 6, 6: 4 };
+  function flows(result, band, sectors, strength) {
+    var where = {};
+    SECTORS.forEach(function (s) { sectors[s].forEach(function (it) { where[it.palace] = { s: s, it: it }; }); });
+    function candidates(node, visited) {
+      var out = [], i = SECTORS.indexOf(node.s);
+      var op = OPPOSITE[node.it.palace];
+      // 시계방향 다음 칸(生)과 가로질러 한 칸 건너 칸(剋)으로만 감. 그 가운데 마주보는 궁이면 冲.
+      [SECTORS[(i + 1) % 5], SECTORS[(i + 2) % 5]].forEach(function (ts) {
+        sectors[ts].forEach(function (b) {
+          if (visited[b.palace]) return;
+          var t = b.palace === op ? '冲' : relation(node.it.num, b.num);
+          if (t) out.push({ to: where[b.palace], type: t });
+        });
+      });
+      out.sort(function (x, y) {
+        return FLOW_RANK[x.type] - FLOW_RANK[y.type] ||
+          strength[y.to.s].score - strength[x.to.s].score ||
+          x.to.it.palace - y.to.it.palace;
+      });
+      return out;
+    }
+    return sectors['世'].map(function (st) {
+      var visited = {}, node = where[st.palace], steps = [];
+      visited[st.palace] = true;
+      while (steps.length < 1) {
+        var c = candidates(node, visited)[0];
+        if (!c) break;
+        steps.push({ from: node.it, fromS: node.s, to: c.to.it, toS: c.to.s, type: c.type });
+        visited[c.to.it.palace] = true;
+        node = c.to;
+      }
+      return { start: st, steps: steps };
+    });
   }
 
   var RULE_NOTES = [
@@ -527,7 +567,8 @@
     { ok: false, text: '소운 순서: 지반수 1 궁부터 양둔 순행·음둔 역행, 10~15세·70~75세는 6궁 (참고 화면 두 개와만 맞춰 봄)' },
     { ok: false, text: '남자 명조의 대운·소운 방향 (참고 화면이 모두 여자)' },
     { ok: false, text: '홍국 팔문 붙이는 법 (지금은 연국 시가팔문을 표시)' },
-    { ok: false, text: '통기도 강약 점수 (개수 + 월령) 와 충(마주보는 궁) 기준' }
+    { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
+    { ok: false, text: '통기 흐름이 도착한 수에서 계속 이어지는지 (지금은 한 걸음만), 冲의 기준 (지금은 生·剋 방향 안에서 마주보는 궁), 같은 순위일 때 강한 곳 판단 (지금은 개수 + 월령)' }
   ];
 
   return {

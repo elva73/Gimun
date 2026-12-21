@@ -3,7 +3,7 @@
   'use strict';
   var H = window.Hongguk;
   var form = document.getElementById('input-form');
-  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': false, '假剋': false, '冲': true }, onlyShi: true };
+  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false };
   var STORE = 'gimun.lastInput';
 
   function $(id) { return document.getElementById(id); }
@@ -168,7 +168,7 @@
     document.querySelectorAll('#band-seg input').forEach(function (i) { i.checked = i.value === state.band; });
     var dl = selectedDaeun();
     var data = window.Tonggi.draw($('tonggi'), r, {
-      band: state.band, types: state.types, onlyShi: state.onlyShi,
+      band: state.band, types: state.types, onlyShi: state.onlyShi, showAll: state.showAll,
       highlight: dl ? { palace: dl.palace, band: dl.from <= 45 ? 'earth' : 'heaven' } : null
     });
     var bands = state.band === 'both' ? ['earth', 'heaven'] : [state.band];
@@ -186,8 +186,20 @@
     });
     $('tonggi-strength').innerHTML = st;
 
-    var rl = '';
+    var fl = '<div class="flow-list">';
     bands.forEach(function (b) {
+      fl += '<div><b>' + names[b] + ' 通氣</b></div>';
+      data[b].flows.forEach(function (f) {
+        var st = f.steps[0];
+        fl += '<div>世 ' + H.HANNUM[f.start.num] + '<small>(' + H.PALACE[f.start.palace] + ')</small>';
+        if (st) fl += '<span class="t" style="color:' + window.Tonggi.COLORS[st.type] + '">' + st.type + '</span>' + st.toS + ' ' + H.HANNUM[st.to.num] + '<small>(' + H.PALACE[st.to.palace] + ')</small>';
+        else fl += ' : 갈 곳 없음';
+        fl += '</div>';
+      });
+    });
+    fl += '</div>';
+    var rl = fl;
+    if (state.showAll) bands.forEach(function (b) {
       var groups = { '眞生': [], '眞剋': [], '假生': [], '假剋': [] };
       data[b].relations.forEach(function (x) {
         if (state.onlyShi && x.fromS !== '世' && x.toS !== '世') return;
@@ -256,7 +268,8 @@
     renderTonggi(state.result);
   });
   $('rel-toggles').addEventListener('change', function (e) {
-    if (e.target.value === 'onlyShi') state.onlyShi = e.target.checked;
+    if (e.target.value === 'showAll') { state.showAll = e.target.checked; $('type-toggles').hidden = !state.showAll; }
+    else if (e.target.value === 'onlyShi') state.onlyShi = e.target.checked;
     else state.types[e.target.value] = e.target.checked;
     renderTonggi(state.result);
   });

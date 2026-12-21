@@ -99,19 +99,31 @@
     var relLayer = el('g', {}, svg);
     bands.forEach(function (b) {
       var pos = positions[b];
+      // 통기 흐름 (굵은 화살표)
+      data[b].flows.forEach(function (f) {
+        f.steps.forEach(function (st) {
+          var s2 = shorten(pos[st.from.palace], pos[st.to.palace], 16);
+          el('line', { x1: s2.x1, y1: s2.y1, x2: s2.x2, y2: s2.y2, stroke: COLORS[st.type], 'stroke-width': 3.2, 'marker-end': arrowId[st.type] }, relLayer);
+          var mx = (s2.x1 + s2.x2) / 2, my = (s2.y1 + s2.y2) / 2;
+          el('rect', { x: mx - 15, y: my - 9, width: 30, height: 16, rx: 4, fill: '#121418', stroke: COLORS[st.type], 'stroke-width': 1 }, relLayer);
+          el('text', { x: mx, y: my + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, fill: COLORS[st.type] }, relLayer, st.type);
+        });
+      });
+      if (!opts.showAll) return;
       data[b].relations.forEach(function (r) {
         if (!r.type || !opts.types[r.type]) return;
+        if (r.from.palace === r.from.palace && data[b].flows.some(function (f) { return f.steps.some(function (st) { return st.from.palace === r.from.palace && st.to.palace === r.to.palace; }); })) return;
         if (opts.onlyShi && r.fromS !== '世' && r.toS !== '世') return;
         var s = shorten(pos[r.from.palace], pos[r.to.palace], 15);
         el('line', {
-          x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: COLORS[r.type], 'stroke-width': r.type[0] === '眞' ? 1.6 : 1.1,
-          'stroke-dasharray': DASH[r.type], 'marker-end': arrowId[r.type], opacity: 0.85
+          x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: COLORS[r.type], 'stroke-width': 1,
+          'stroke-dasharray': DASH[r.type] || '3 3', 'marker-end': arrowId[r.type], opacity: 0.45
         }, relLayer);
       });
       if (opts.types['冲']) {
         data[b].chong.forEach(function (c) {
           var s = shorten(pos[c.a.palace], pos[c.b.palace], 15);
-          el('line', { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: COLORS['冲'], 'stroke-width': 1.3, 'stroke-dasharray': DASH['冲'], opacity: 0.8 }, relLayer);
+          el('line', { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: COLORS['冲'], 'stroke-width': 1, 'stroke-dasharray': DASH['冲'], opacity: 0.45 }, relLayer);
         });
       }
     });
