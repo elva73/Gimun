@@ -1,0 +1,93 @@
+// 사용자가 준 참고 화면 두 개로 계산 결과를 확인합니다.  실행: node tests/samples.test.js
+const assert = require('assert');
+const H = require('../js/hongguk.js');
+const today = { y: 2026, m: 12, d: 18 };
+let fails = 0;
+function check(name, fn) { try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '\n     ', e.message); } }
+const P = n => ({ 坎: 1, 坤: 2, 震: 3, 巽: 4, 中: 5, 乾: 6, 兌: 7, 艮: 8, 離: 9 })[n];
+
+// 기본.png : 陰女 1975-07-02 10:30
+const a = H.compute({ gender: 'F', calendar: 'solar', y: 1975, m: 7, d: 2, h: 10, mi: 30, today, juMethod: 'zhirun' });
+// Screenshot_20261218_151039 : 坤命 1973-05-04 21:00
+const b = H.compute({ gender: 'F', calendar: 'solar', y: 1973, m: 5, d: 4, h: 21, mi: 0, today, juMethod: 'zhirun' });
+
+check('사주 A', () => assert.deepStrictEqual(a.pillars, { year: '乙卯', month: '壬午', day: '己酉', hour: '己巳' }));
+check('사주 B', () => assert.deepStrictEqual(b.pillars, { year: '癸丑', month: '丙辰', day: '庚子', hour: '丙戌' }));
+check('음력 A', () => assert.deepStrictEqual([a.lunar.year, a.lunar.month, a.lunar.day], [1975, 5, 23]));
+check('음력 B', () => assert.deepStrictEqual([b.lunar.year, b.lunar.month, b.lunar.day], [1973, 4, 2]));
+check('국 A 小暑 上元 陰八局', () => assert.deepStrictEqual([a.ju.term, a.ju.yuan, a.ju.yang, a.ju.num], ['小暑', '上元', false, 8]));
+check('국 B 立夏 中元 陽一局', () => assert.deepStrictEqual([b.ju.term, b.ju.yuan, b.ju.yang, b.ju.num], ['立夏', '中元', true, 1]));
+check('대운수 A=2, B=1', () => assert.deepStrictEqual([a.daeun.su, b.daeun.su], [2, 1]));
+check('대운 A 순행 癸未', () => assert.strictEqual(a.daeun.list[0].gz, '癸未'));
+check('대운 B 순행 丁巳', () => assert.strictEqual(b.daeun.list[0].gz, '丁巳'));
+check('나이 B 54세 (53세 7개월)', () => assert.deepStrictEqual([b.age.korean, b.age.fullYears, b.age.fullMonths], [54, 53, 7]));
+
+const exp = {
+  A: { 巽: [1, 3, '孫'], 離: [6, 8, '孫'], 坤: [3, 1, '兄'], 震: [2, 2, '財'], 中: [5, 9, '父'], 兌: [8, 6, '世'], 艮: [7, 7, '財'], 坎: [4, 10, '鬼'], 乾: [9, 5, '官'] },
+  B: { 巽: [1, 5, '孫'], 離: [6, 10, '孫'], 坤: [3, 3, '父'], 震: [2, 4, '財'], 中: [5, 1, '官'], 兌: [8, 8, '父'], 艮: [7, 9, '財'], 坎: [4, 2, '世'], 乾: [9, 7, '兄'] }
+};
+for (const [k, r] of [['A', a], ['B', b]]) {
+  check('홍국수·육친 ' + k, () => {
+    for (const [n, [hv, ea, lq]] of Object.entries(exp[k])) {
+      const p = r.palaces[P(n)];
+      assert.deepStrictEqual([p.heaven, p.earth, p.liuqinEarth], [hv, ea, lq], n);
+    }
+  });
+}
+check('천반 육친 B (작은 글씨)', () => {
+  const e = { 巽: '官', 離: '鬼', 坤: '父', 震: '兄', 兌: '父', 艮: '兄', 坎: '財', 乾: '財' };
+  for (const [n, v] of Object.entries(e)) assert.strictEqual(b.palaces[P(n)].liuqinHeaven, v, n);
+});
+const luckA = { 巽: [[68, 68], [29, 31]], 離: [[78, 83], [14, 21]], 坤: [[71, 73], [26, 26]], 震: [[69, 70], [27, 28]], 中: [[63, 67], [32, 40]], 兌: [[46, 53], [1, 6]], 艮: [[84, 90], [7, 13]], 坎: [[74, 77], [22, 25]], 乾: [[54, 62], [41, 45]] };
+const luckB = { 巽: [[85, 85], [10, 14]], 離: [[50, 55], [40, 45]], 坤: [[88, 90], [3, 5]], 震: [[86, 87], [6, 9]], 中: [[80, 84], [15, 15]], 兌: [[63, 70], [23, 30]], 艮: [[56, 62], [31, 39]], 坎: [[46, 49], [1, 2]], 乾: [[71, 79], [16, 22]] };
+for (const [k, r, L] of [['A', a, luckA], ['B', b, luckB]]) {
+  check('궁별 대운 ' + k, () => {
+    for (const [n, [[h1, h2], [e1, e2]]] of Object.entries(L)) {
+      const p = r.palaces[P(n)];
+      assert.deepStrictEqual([p.luckHeaven.from, p.luckHeaven.to, p.luckEarth.from, p.luckEarth.to], [h1, h2, e1, e2], n);
+    }
+  });
+}
+const smallA = { 巽: [8, 14, 23, 32, 41, 50, 59, 68, 74], 離: [3, 18, 27, 36, 45, 54, 63, 78, 87], 坤: [1, 16, 25, 34, 43, 52, 61, 76, 85], 震: [9, 15, 24, 33, 42, 51, 60, 69, 75], 中: [7, 13, 22, 31, 40, 49, 58, 67, 73], 兌: [5, 11, 20, 29, 38, 47, 56, 65, 71], 艮: [4, 10, 19, 28, 37, 46, 55, 64, 70], 坎: [2, 17, 26, 35, 44, 53, 62, 77, 86], 乾: [6, 12, 21, 30, 39, 48, 57, 66, 72] };
+const smallB = { 巽: [9, 15, 24, 33, 42, 51, 60, 69, 75], 離: [5, 20, 29, 38, 47, 56, 65, 80, 89], 坤: [7, 13, 22, 31, 40, 49, 58, 67, 73], 震: [8, 14, 23, 32, 41, 50, 59, 68, 74], 中: [1, 10, 16, 25, 34, 43, 52, 61, 70], 兌: [3, 18, 27, 36, 45, 54, 63, 78, 87], 艮: [4, 19, 28, 37, 46, 55, 64, 79, 88], 坎: [6, 12, 21, 30, 39, 48, 57, 66, 72], 乾: [2, 11, 17, 26, 35, 44, 53, 62, 71] };
+for (const [k, r, S] of [['A', a, smallA], ['B', b, smallB]]) {
+  check('소운 ' + k, () => {
+    for (const [n, ages] of Object.entries(S)) assert.deepStrictEqual(r.palaces[P(n)].smallAges.slice(0, 9), ages, n);
+  });
+}
+check('기의 B 천/지반', () => {
+  const e = { 巽: '乙辛', 離: '己乙', 坤: '丁己', 震: '辛庚', 兌: '癸丁', 艮: '庚丙', 坎: '丙戊', 乾: '戊癸' };
+  for (const [n, v] of Object.entries(e)) { const p = b.palaces[P(n)]; assert.strictEqual(p.heavenStem + p.earthStem, v, n); }
+});
+check('기의 A 천/지반', () => {
+  const e = { 巽: '己壬', 離: '庚乙', 坤: '丙丁', 震: '丁癸', 兌: '戊己', 艮: '乙戊', 坎: '壬丙', 乾: '癸庚' };
+  for (const [n, v] of Object.entries(e)) { const p = a.palaces[P(n)]; assert.strictEqual(p.heavenStem + p.earthStem, v, n); }
+});
+check('구성 B', () => {
+  const e = { 巽: '英', 離: '芮', 坤: '柱', 震: '輔', 兌: '心', 艮: '沖', 坎: '任', 乾: '蓬' };
+  for (const [n, v] of Object.entries(e)) assert.strictEqual(b.palaces[P(n)].star, v, n);
+});
+check('구성·팔신·연국팔문 A', () => {
+  const e = { 巽: '柱六合傷', 離: '心太陰杜', 坤: '蓬騰蛇景', 震: '芮白虎生', 兌: '任直符死', 艮: '英玄武休', 坎: '輔九地開', 乾: '沖九天驚' };
+  for (const [n, v] of Object.entries(e)) { const p = a.palaces[P(n)]; assert.strictEqual(p.star + p.god + p.door, v, n); }
+});
+check('팔신 B', () => {
+  const e = { 巽: '太陰', 離: '六合', 坤: '勾陳', 震: '騰蛇', 兌: '朱雀', 艮: '直符', 坎: '九天', 乾: '九地' };
+  for (const [n, v] of Object.entries(e)) assert.strictEqual(b.palaces[P(n)].god, v, n);
+});
+for (const [k, r, e] of [['A', a, { 巽: '福德', 離: '歸魂', 坤: '遊魂', 震: '生氣', 兌: '天宜', 艮: '禍害', 坎: '絶體', 乾: '絶命' }],
+  ['B', b, { 巽: '生氣', 離: '絶體', 坤: '絶命', 震: '福德', 兌: '禍害', 艮: '天宜', 坎: '歸魂', 乾: '遊魂' }]]) {
+  check('생기 ' + k, () => { for (const [n, v] of Object.entries(e)) assert.strictEqual(r.palaces[P(n)].taiyi, v, n); });
+}
+check('간지 위치 표시 A (日時干 兌, 月干 巽, 年干 離)', () => {
+  const g = p => a.palaces[P(p)].markers.filter(m => m.kind === 'gan').map(m => m.label).join('');
+  assert.deepStrictEqual([g('兌'), g('巽'), g('離')], ['日時', '月', '年']);
+});
+check('통기 관계 정의', () => {
+  assert.strictEqual(H.relation(1, 8), '眞生');  // 양水 → 음木
+  assert.strictEqual(H.relation(1, 3), '假生');  // 양水 → 양木
+  assert.strictEqual(H.relation(1, 7), '眞剋');  // 양水 → 양火
+  assert.strictEqual(H.relation(1, 2), '假剋');  // 양水 → 음火
+});
+console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
+process.exit(fails ? 1 : 0);

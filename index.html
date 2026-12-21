@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>洪局奇門 명반</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>洪局奇門 <span>명반 · 통기도</span></h1>
+  </header>
+
+  <main>
+    <form id="input-form" class="panel input-panel" autocomplete="off">
+      <div class="field">
+        <label for="f-name">이름</label>
+        <input id="f-name" name="name" type="text" placeholder="이름">
+      </div>
+      <div class="field">
+        <span class="label">성별</span>
+        <div class="seg">
+          <label><input type="radio" name="gender" value="M"> 남</label>
+          <label><input type="radio" name="gender" value="F" checked> 여</label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">달력</span>
+        <div class="seg">
+          <label><input type="radio" name="calendar" value="solar" checked> 양력</label>
+          <label><input type="radio" name="calendar" value="lunar"> 음력</label>
+        </div>
+        <label class="inline"><input type="checkbox" name="leapMonth"> 윤달</label>
+      </div>
+      <div class="field">
+        <label for="f-date">생년월일</label>
+        <input id="f-date" name="date" type="date" required min="1900-01-01" max="2049-12-31">
+      </div>
+      <div class="field">
+        <label for="f-time">생시</label>
+        <input id="f-time" name="time" type="time" required>
+      </div>
+      <div class="field">
+        <label for="f-today">작성일</label>
+        <input id="f-today" name="today" type="date">
+      </div>
+      <details class="field options">
+        <summary>계산 설정</summary>
+        <label class="inline"><input type="checkbox" name="solarTimeCorrection" checked> 동경 127.5° 시간 보정 (-30분)</label>
+        <label class="inline"><input type="checkbox" name="dst"> 서머타임 (-1시간)</label>
+        <label class="inline">국 산출
+          <select name="juMethod">
+            <option value="zhirun" selected>置閏法 (초신접기)</option>
+            <option value="chaibu">拆補法</option>
+          </select>
+        </label>
+      </details>
+      <button type="submit" class="primary">命 명반 보기</button>
+    </form>
+
+    <section id="result" hidden>
+      <div class="panel header-panel" id="header-panel"></div>
+
+      <div class="panel select-bar">
+        <label>대운
+          <select id="sel-daeun"></select>
+        </label>
+        <label>소운
+          <select id="sel-soun"></select>
+        </label>
+        <span class="hint" id="select-hint"></span>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="grid9" id="grid9"></div>
+        </div>
+        <div class="panel tonggi-panel">
+          <h2>通氣圖</h2>
+          <div class="seg band-seg" id="band-seg">
+            <label><input type="radio" name="band" value="earth"> 지반 (1~45세)</label>
+            <label><input type="radio" name="band" value="heaven"> 천반 (46~90세)</label>
+            <label><input type="radio" name="band" value="both"> 함께 보기</label>
+          </div>
+          <svg id="tonggi" viewBox="0 0 440 440" role="img" aria-label="통기도"></svg>
+          <div class="rel-toggles" id="rel-toggles">
+            <label class="t-zs"><input type="checkbox" value="眞生" checked> 眞生</label>
+            <label class="t-zk"><input type="checkbox" value="眞剋" checked> 眞剋</label>
+            <label class="t-gs"><input type="checkbox" value="假生"> 假生</label>
+            <label class="t-gk"><input type="checkbox" value="假剋"> 假剋</label>
+            <label class="t-ch"><input type="checkbox" value="冲" checked> 冲</label>
+            <label class="only-shi"><input type="checkbox" value="onlyShi" checked> 世 관련만</label>
+          </div>
+          <div id="tonggi-strength"></div>
+          <div id="tonggi-rels"></div>
+          <div class="legend">
+            <b>[通氣 優先順位]</b>
+            <ol>
+              <li>眞生 : 陽이 陰을 生하거나 陰이 陽을 生</li>
+              <li>眞剋 : 陽이 陽을 剋하거나 陰이 陰을 剋</li>
+              <li>假生 : 陽이 陽을 生하거나 陰이 陰을 生</li>
+              <li>假剋 : 陽이 陰을 剋하거나 陰이 陽을 剋</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <details class="panel rules">
+        <summary>계산 규칙과 확인할 점</summary>
+        <ul id="rule-list"></ul>
+      </details>
+    </section>
+  </main>
+
+  <script src="js/vendor/lunar.js"></script>
+  <script src="js/vendor/korean-lunar-calendar.min.js"></script>
+  <script src="js/hongguk.js"></script>
+  <script src="js/tonggi.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

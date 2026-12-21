@@ -1,0 +1,8 @@
+{
+  "name": "gimun",
+  "version": "0.1.0",
+  "private": true,
+  "description": "洪局奇門 명반 · 통기도",
+  "scripts": { "test": "node tests/samples.test.js" },
+  "devDependencies": { "korean-lunar-calendar": "0.4.0", "lunar-javascript": "1.7.9" }
+}

@@ -1,0 +1,268 @@
+/* 화면 구성 */
+(function () {
+  'use strict';
+  var H = window.Hongguk;
+  var form = document.getElementById('input-form');
+  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': false, '假剋': false, '冲': true }, onlyShi: true };
+  var STORE = 'gimun.lastInput';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+  function elemOfGan(g) { return ['木', '木', '火', '火', '土', '土', '金', '金', '水', '水'][H.GAN.indexOf(g)]; }
+  function elemOfZhi(z) { return { '子': '水', '亥': '水', '寅': '木', '卯': '木', '巳': '火', '午': '火', '申': '金', '酉': '金', '辰': '土', '戌': '土', '丑': '土', '未': '土' }[z]; }
+  function yinGan(g) { return H.GAN.indexOf(g) % 2 === 1; }
+  function yinZhi(z) { return H.ZHI.indexOf(z) % 2 === 1; }
+  function numBox(n, extraCls) {
+    var e = H.elemOf(n);
+    return '<span class="num e-' + e + (H.isYang(n) ? '' : ' yin') + (extraCls ? ' ' + extraCls : '') + '">' + H.HANNUM[n] + '</span>';
+  }
+
+  // ------------------------------------------------------------ 입력
+  function readForm() {
+    var fd = new FormData(form);
+    var date = (fd.get('date') || '').split('-').map(Number);
+    var time = (fd.get('time') || '').split(':').map(Number);
+    var today = (fd.get('today') || todayStr()).split('-').map(Number);
+    return {
+      name: (fd.get('name') || '').trim(),
+      gender: fd.get('gender'),
+      calendar: fd.get('calendar'),
+      leapMonth: !!fd.get('leapMonth'),
+      y: date[0], m: date[1], d: date[2], h: time[0], mi: time[1] || 0,
+      today: { y: today[0], m: today[1], d: today[2] },
+      solarTimeCorrection: !!fd.get('solarTimeCorrection'),
+      dst: !!fd.get('dst'),
+      juMethod: fd.get('juMethod')
+    };
+  }
+  function fillForm(v) {
+    form.elements.name.value = v.name || '';
+    form.querySelector('[name=gender][value=' + (v.gender || 'F') + ']').checked = true;
+    form.querySelector('[name=calendar][value=' + (v.calendar || 'solar') + ']').checked = true;
+    form.elements.leapMonth.checked = !!v.leapMonth;
+    form.elements.date.value = v.y + '-' + pad(v.m) + '-' + pad(v.d);
+    form.elements.time.value = pad(v.h) + ':' + pad(v.mi);
+    form.elements.solarTimeCorrection.checked = v.solarTimeCorrection !== false;
+    form.elements.dst.checked = !!v.dst;
+    form.elements.juMethod.value = v.juMethod || 'zhirun';
+  }
+
+  // ------------------------------------------------------------ 상단 인적사항
+  function renderHeader(r) {
+    var inp = r.input;
+    var yearYang = H.GAN.indexOf(r.pillars.year[0]) % 2 === 0;
+    var sexLabel = (yearYang ? '陽' : '陰') + (inp.gender === 'M' ? '男' : '女');
+    var ming = inp.gender === 'M' ? '乾命' : '坤命';
+    var lunarStr = '陰 ' + r.lunar.year + '年 ' + (r.lunar.intercalation ? '閏' : '') + r.lunar.month + '月 ' + r.lunar.day + '日 ' + r.pillars.hour[1] + '時';
+    var solarStr = '陽 ' + r.solar.y + '年 ' + r.solar.m + '月 ' + r.solar.d + '日 ' + pad(r.solar.h) + ':' + pad(r.solar.mi);
+    var lt = r.localTime;
+    var corr = inp.solarTimeCorrection === false ? '' : ' <small>(보정 ' + pad(lt.h) + ':' + pad(lt.mi) + ')</small>';
+
+    var cols = [['時', r.pillars.hour, 3], ['日', r.pillars.day, 2], ['月', r.pillars.month, 1], ['年', r.pillars.year, 0]];
+    var hn = r.hongguk;
+    var pill = '<div class="pillars"><span></span>';
+    cols.forEach(function (c) { pill += '<span class="h">' + hn.stemNums[c[2]] + '</span>'; });
+    pill += '<span class="side">四柱</span>';
+    cols.forEach(function (c) { pill += '<span class="gz e-' + elemOfGan(c[1][0]) + (yinGan(c[1][0]) ? ' yin' : '') + '">' + c[1][0] + '</span>'; });
+    cols.forEach(function (c) { pill += '<span class="gz e-' + elemOfZhi(c[1][1]) + (yinZhi(c[1][1]) ? ' yin' : '') + '">' + c[1][1] + '</span>'; });
+    pill += '<span></span>';
+    cols.forEach(function (c) { pill += '<span class="h">' + hn.branchNums[c[2]] + '</span>'; });
+    pill += '</div>';
+
+    var age = r.age.korean;
+    var du = '<div class="daeun">';
+    r.daeun.list.slice().reverse().forEach(function (d) {
+      var now = age >= d.age && age < d.age + 10;
+      du += '<div class="cell' + (now ? ' now' : '') + '"><div class="age">' + d.age + '</div><div>' + d.gz[0] + '</div><div>' + d.gz[1] + '</div></div>';
+    });
+    du += '</div>';
+
+    var html = '' +
+      '<table class="info-table"><tr>' +
+      '<th>성명</th><td>' + esc(inp.name || '-') + '</td>' +
+      '<th>성별</th><td>' + sexLabel + ' (' + ming + ')</td>' +
+      '<th>나이</th><td>' + age + '歲 <small>(만 ' + r.age.fullYears + '세 ' + r.age.fullMonths + '개월)</small></td>' +
+      '<th>작성일</th><td>' + inp.today.y + '-' + pad(inp.today.m) + '-' + pad(inp.today.d) + '</td>' +
+      '</tr><tr><th>생일</th><td class="left" colspan="7">' + solarStr + corr + ' &nbsp; · &nbsp; ' + lunarStr + '</td></tr></table>' +
+      '<div class="saju-row">' + pill +
+      '<div><div class="age" style="font-size:12px;color:#6b7280;font-family:sans-serif">大運 (대운수 ' + r.daeun.su + ', ' + (r.daeun.forward ? '순행' : '역행') + ')</div>' + du + '</div>' +
+      '<div class="hongguk-box"><div style="font-size:12px;color:#6b7280;font-family:sans-serif">洪局數</div>' +
+      '天盤 ' + hn.stemNums.join('+') + ' = ' + hn.stemSum + ' → <b>' + H.HANNUM[hn.heavenCenter] + '</b><br>' +
+      '地盤 ' + hn.branchNums.join('+') + ' = ' + hn.branchSum + ' → <b>' + H.HANNUM[hn.earthCenter] + '</b><br>' +
+      '世 : ' + H.PALACE[r.shi] + '宮 (日支 ' + r.pillars.day[1] + ')</div>' +
+      '</div>' +
+      '<div class="ju-line">三元局 : ' + (r.ju.yang ? '陽遁' : '陰遁') + ' ' + (r.ju.leap ? '閏' : '') + r.ju.term + ' ' + r.ju.yuan + ' ' + H.HANNUM[r.ju.num] + '局' +
+      ' <small style="color:#6b7280">(' + r.ju.method + ', 時局 旬首 ' + r.yanju.leadStem + ', 直符 天' + r.yanju.dutyStar + ', 直使 ' + r.yanju.dutyDoor + '門)</small></div>';
+    $('header-panel').innerHTML = html;
+  }
+
+  // ------------------------------------------------------------ 대운 / 소운 선택
+  function renderSelects(r) {
+    var by = r.solar.y;
+    var sd = $('sel-daeun'), ss = $('sel-soun');
+    sd.innerHTML = ''; ss.innerHTML = '';
+    r.luckEarth.concat(r.luckHeaven).forEach(function (l, i) {
+      var o = document.createElement('option');
+      o.value = l.from;
+      o.textContent = l.from + '~' + l.to + '세 · ' + H.PALACE[l.palace] + '宮 ' + (i < 9 ? '地' : '天') + H.HANNUM[l.num] + ' (' + (by + l.from - 1) + '~' + (by + l.to - 1) + ')';
+      sd.appendChild(o);
+    });
+    for (var a = 1; a <= 90; a++) {
+      var o = document.createElement('option');
+      o.value = a;
+      o.textContent = a + '세 (' + (by + a - 1) + '年) · ' + H.PALACE[H.smallLuckPalace(a, r.smallLuck)] + '宮';
+      ss.appendChild(o);
+    }
+    var age = Math.min(Math.max(r.age.korean, 1), 90);
+    var cur = H.palaceLuckAt(r, age);
+    state.daeunAge = cur ? cur.from : 1;
+    state.sounAge = age;
+    sd.value = state.daeunAge;
+    ss.value = state.sounAge;
+    state.band = age <= 45 ? 'earth' : 'heaven';
+  }
+
+  function selectedDaeun() { return H.palaceLuckAt(state.result, state.daeunAge); }
+
+  // ------------------------------------------------------------ 9궁
+  function renderGrid(r) {
+    var dl = selectedDaeun();
+    var sounP = H.smallLuckPalace(state.sounAge, r.smallLuck);
+    var age = r.age.korean, by = r.solar.y;
+    var html = '';
+    H.GRID.forEach(function (row) {
+      row.forEach(function (p) {
+        var c = r.palaces[p];
+        var cls = 'palace' + (p === 5 ? ' center' : '') + (dl && dl.palace === p ? ' sel-daeun' : '') + (sounP === p ? ' sel-soun' : '');
+        var gan = c.markers.filter(function (m) { return m.kind === 'gan'; }).map(function (m) { return '<span class="gan">' + m.label + '</span>'; }).join('');
+        var zhi = c.markers.filter(function (m) { return m.kind === 'zhi'; }).map(function (m) { return '<span class="zhi">' + m.label + '</span>'; }).join('');
+        // 앞으로 9년 안에 이 궁에 오는 소운 연도
+        var yr = '';
+        for (var a = age; a < age + 9; a++) if (H.smallLuckPalace(a, r.smallLuck) === p) { yr = by + a - 1; break; }
+        var lh = c.luckHeaven, le = c.luckEarth;
+        var ages = c.smallAges.map(function (a) { return a === state.sounAge ? '<b>' + a + '</b>' : a; }).join(',');
+        html += '<div class="' + cls + '" data-p="' + p + '">' +
+          '<div class="p-marks"><span>' + gan + '</span><span>' + zhi + '</span></div>' +
+          '<div class="p-top"><span class="yr">' + yr + '</span><span class="lqh">' + c.liuqinHeaven + '</span><span class="rng">' + lh.from + '~' + lh.to + '</span></div>';
+        if (p === 5) {
+          html += '<div class="p-row"><span></span>' + numBox(c.heaven) + '<span></span><span></span></div>' +
+            '<div class="p-row"><span></span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span></span></div>';
+        } else {
+          html += '<div class="p-row"><span class="small">' + c.door + '</span>' + numBox(c.heaven) + '<span class="stem">' + c.heavenStem + '</span><span class="small">' + c.star + '</span></div>' +
+            '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + c.god.slice(-1) + '</span></div>';
+        }
+        html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
+          '<div class="p-name">' + c.name + '</div>' +
+          '<div class="p-ages">' + ages + '</div>' +
+          '</div>';
+      });
+    });
+    $('grid9').innerHTML = html;
+    $('select-hint').textContent = dl ? '선택한 대운: ' + H.PALACE[dl.palace] + '宮 (' + (dl.from <= 45 ? '지반' : '천반') + ' ' + H.HANNUM[dl.num] + ') · 소운: ' + H.PALACE[sounP] + '宮' : '';
+  }
+
+  // ------------------------------------------------------------ 통기도
+  function renderTonggi(r) {
+    document.querySelectorAll('#band-seg input').forEach(function (i) { i.checked = i.value === state.band; });
+    var dl = selectedDaeun();
+    var data = window.Tonggi.draw($('tonggi'), r, {
+      band: state.band, types: state.types, onlyShi: state.onlyShi,
+      highlight: dl ? { palace: dl.palace, band: dl.from <= 45 ? 'earth' : 'heaven' } : null
+    });
+    var bands = state.band === 'both' ? ['earth', 'heaven'] : [state.band];
+    var names = { earth: '地盤 (1~45세)', heaven: '天盤 (46~90세)' };
+
+    var st = '';
+    bands.forEach(function (b) {
+      st += '<table class="st-table"><tr><th colspan="6">' + names[b] + ' 강약</th></tr><tr><th>六親</th><th>五行</th><th>수</th><th>개수</th><th>月令</th><th>강약</th></tr>';
+      H.SECTORS.forEach(function (s) {
+        var x = data[b].strength[s];
+        var nums = data[b].sectors[s].map(function (i) { return H.HANNUM[i.num]; }).join(' ');
+        st += '<tr><td>' + s + '</td><td>' + x.elem + '</td><td>' + (nums || '-') + '</td><td>' + x.count + '</td><td>' + x.wangxiang + '</td><td class="st-' + x.label + '">' + x.label + '</td></tr>';
+      });
+      st += '</table>';
+    });
+    $('tonggi-strength').innerHTML = st;
+
+    var rl = '';
+    bands.forEach(function (b) {
+      var groups = { '眞生': [], '眞剋': [], '假生': [], '假剋': [] };
+      data[b].relations.forEach(function (x) {
+        if (state.onlyShi && x.fromS !== '世' && x.toS !== '世') return;
+        if (x.type) groups[x.type].push(x.fromS + H.HANNUM[x.from.num] + '→' + x.toS + H.HANNUM[x.to.num]);
+      });
+      rl += '<div class="rel-list"><b>' + names[b] + '</b><br>';
+      Object.keys(groups).forEach(function (k) {
+        var uniq = groups[k].filter(function (v, i, a) { return a.indexOf(v) === i; });
+        rl += '<span class="k" style="color:' + window.Tonggi.COLORS[k] + '">' + k + '</span> ' + (uniq.join(', ') || '-') + '<br>';
+      });
+      rl += '<span class="k" style="color:' + window.Tonggi.COLORS['冲'] + '">冲</span> ' + data[b].chong.map(function (c) {
+        return H.PALACE[c.a.palace] + H.HANNUM[c.a.num] + '↔' + H.PALACE[c.b.palace] + H.HANNUM[c.b.num] + (c.rel ? ' (' + c.rel + ')' : '');
+      }).join(', ') + '</div>';
+    });
+    $('tonggi-rels').innerHTML = rl;
+  }
+
+  function renderRules() {
+    $('rule-list').innerHTML = H.RULE_NOTES.map(function (n) {
+      return '<li class="' + (n.ok ? 'ok' : 'todo') + '">' + (n.ok ? '✓ ' : '확인 필요 · ') + esc(n.text) + '</li>';
+    }).join('');
+  }
+
+  function renderAll() {
+    var r = state.result;
+    renderHeader(r);
+    renderGrid(r);
+    renderTonggi(r);
+  }
+
+  function run(input) {
+    try {
+      state.result = H.compute(input);
+    } catch (e) {
+      alert('계산할 수 없습니다: ' + e.message);
+      return;
+    }
+    try { localStorage.setItem(STORE, JSON.stringify(input)); } catch (e) { /* 저장 안 돼도 계속 */ }
+    renderSelects(state.result);
+    renderAll();
+    renderRules();
+    $('result').hidden = false;
+  }
+
+  // ------------------------------------------------------------ 이벤트
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = readForm();
+    if (!v.y || isNaN(v.h)) return;
+    run(v);
+  });
+  $('sel-daeun').addEventListener('change', function (e) {
+    state.daeunAge = Number(e.target.value);
+    state.band = state.daeunAge <= 45 ? 'earth' : 'heaven';
+    renderGrid(state.result); renderTonggi(state.result);
+  });
+  $('sel-soun').addEventListener('change', function (e) {
+    state.sounAge = Number(e.target.value);
+    renderGrid(state.result);
+  });
+  $('band-seg').addEventListener('change', function (e) {
+    state.band = e.target.value;
+    renderTonggi(state.result);
+  });
+  $('rel-toggles').addEventListener('change', function (e) {
+    if (e.target.value === 'onlyShi') state.onlyShi = e.target.checked;
+    else state.types[e.target.value] = e.target.checked;
+    renderTonggi(state.result);
+  });
+
+  // 처음 화면: 마지막 입력값, 없으면 예시 명조
+  form.elements.today.value = todayStr();
+  var last = null;
+  try { last = JSON.parse(localStorage.getItem(STORE)); } catch (e) { last = null; }
+  var init = last || { name: '예시', gender: 'F', calendar: 'solar', y: 1973, m: 5, d: 4, h: 21, mi: 0, solarTimeCorrection: true, juMethod: 'zhirun' };
+  fillForm(init);
+  run(readForm());
+})();

@@ -1,0 +1,142 @@
+:root {
+  --ink: #1d1f24;
+  --muted: #6b7280;
+  --line: #d4d7dd;
+  --bg: #f4f2ee;
+  --panel: #ffffff;
+  --accent: #b8860b;
+  --red: #d22;
+  --blue: #2a43c9;
+  --green: #1f8a3a;
+  --sel: #fff4cc;
+  --e-water: #1d1f24;
+  --e-fire: #e0322b;
+  --e-wood: #1f9a3c;
+  --e-wood-yin: #8be58b;
+  --e-metal: #f1f1f1;
+  --e-earth: #ffe33d;
+  --font-hanja: "Noto Serif KR", "Noto Serif CJK KR", "Batang", "AppleMyungjo", serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: 14px;
+}
+.topbar { padding: 12px 20px; border-bottom: 1px solid var(--line); background: #fff; }
+.topbar h1 { margin: 0; font-family: var(--font-hanja); font-size: 22px; letter-spacing: 1px; }
+.topbar h1 span { font-family: inherit; font-size: 14px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+
+/* 입력 */
+.input-panel { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label, .field .label { font-size: 12px; color: var(--muted); }
+.field input[type=text], .field input[type=date], .field input[type=time], select {
+  font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff;
+}
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg label { padding: 6px 10px; cursor: pointer; font-size: 13px; color: var(--ink); }
+.seg label + label { border-left: 1px solid var(--line); }
+.seg input { margin: 0 3px 0 0; }
+.inline { font-size: 13px !important; color: var(--ink) !important; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
+.options summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.options { padding-bottom: 4px; }
+.primary { font: inherit; font-weight: 600; padding: 8px 18px; border: 0; border-radius: 8px; background: #e9c46a; color: #3b2a00; cursor: pointer; }
+.primary:hover { background: #ddb44f; }
+
+/* 상단 인적사항 */
+.header-panel { font-family: var(--font-hanja); }
+.info-table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+.info-table th, .info-table td { border: 1px solid var(--line); padding: 4px 8px; text-align: center; }
+.info-table th { background: #f6f6f8; font-weight: 600; font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 13px; }
+.info-table td.left { text-align: left; }
+.saju-row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.pillars { display: inline-grid; grid-template-columns: auto repeat(4, 34px); gap: 0; font-size: 20px; text-align: center; }
+.pillars .h { font-size: 12px; color: var(--muted); font-family: "Noto Sans KR", sans-serif; }
+.pillars .side { font-size: 13px; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; grid-row: span 2; padding-right: 6px; }
+.gz { width: 34px; height: 34px; line-height: 34px; margin: 1px; border-radius: 4px; font-weight: 600; }
+.daeun { display: flex; gap: 0; font-size: 17px; text-align: center; line-height: 1.25; }
+.daeun .age { font-size: 11px; color: var(--muted); font-family: "Noto Sans KR", sans-serif; }
+.daeun .cell { padding: 0 4px; }
+.daeun .cell.now { background: var(--sel); border-radius: 4px; }
+.hongguk-box { font-size: 14px; line-height: 1.6; }
+.hongguk-box b { font-size: 16px; }
+.ju-line { margin-top: 6px; font-size: 15px; color: var(--blue); }
+
+/* 오행 색 */
+.e-水 { background: var(--e-water); color: #fff; }
+.e-火 { background: var(--e-fire); color: #fff; }
+.e-木 { background: var(--e-wood); color: #fff; }
+.e-木.yin { background: var(--e-wood-yin); color: #134d1e; }
+.e-金 { background: var(--e-metal); color: #111; border: 1px solid #aaa; }
+.e-土 { background: var(--e-earth); color: #111; }
+.e-水.yin { background: #555b66; }
+.e-火.yin { background: #f07a74; }
+.e-土.yin { background: #fff28c; }
+.e-金.yin { background: #fff; }
+
+/* 선택 바 */
+.select-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.select-bar label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.select-bar select { min-width: 220px; }
+.hint { color: var(--muted); font-size: 13px; }
+
+/* 2단 */
+.two-col { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+/* 9궁 */
+.grid9 { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid #222; border-radius: 8px; overflow: hidden; font-family: var(--font-hanja); }
+.palace { border: 1px solid #bbb; padding: 4px 6px 4px; min-height: 178px; position: relative; display: flex; flex-direction: column; gap: 1px; }
+.palace.sel-daeun { outline: 3px solid var(--blue); outline-offset: -3px; z-index: 1; }
+.palace.sel-soun { background: var(--sel); }
+.p-marks { display: flex; justify-content: space-between; min-height: 16px; font-size: 11px; }
+.p-marks span.gan { background: #111; color: #fff; padding: 0 3px; margin-right: 1px; border-radius: 2px; }
+.p-marks span.zhi { background: var(--blue); color: #fff; padding: 0 3px; margin-left: 1px; border-radius: 2px; }
+.p-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
+.p-top .yr { color: var(--green); font-family: sans-serif; font-size: 12px; }
+.p-top .lqh { color: #333; font-size: 12px; }
+.p-top .rng, .p-bot .rng { color: #1f2a6b; font-family: sans-serif; font-size: 12px; }
+.p-row { display: grid; grid-template-columns: 22px 28px 22px 22px; align-items: center; justify-content: center; gap: 2px; font-size: 18px; color: #555; }
+.p-row .num { width: 28px; height: 26px; line-height: 26px; text-align: center; font-weight: 700; border-radius: 3px; font-size: 18px; }
+.p-row .small { font-size: 15px; color: #666; }
+.p-row .stem { font-size: 18px; color: #444; }
+.p-row .god { font-size: 15px; color: #7a2a8a; }
+.p-bot { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+.p-bot .lq { font-size: 20px; color: #1f2a6b; margin-left: 30px; }
+.p-bot .lq.shi { color: var(--red); font-weight: 700; }
+.p-ages { font-family: sans-serif; font-size: 10.5px; color: #c33; text-align: center; margin-top: auto; letter-spacing: -0.2px; }
+.p-ages b { background: var(--sel); color: #a00; border-radius: 2px; padding: 0 1px; }
+.p-name { position: absolute; left: 6px; bottom: 18px; font-size: 11px; color: #999; }
+.center .p-row { grid-template-columns: 28px 22px; }
+
+/* 통기도 */
+.tonggi-panel { background: #121418; color: #e9e9ea; border-color: #121418; }
+.tonggi-panel h2 { text-align: center; margin: 4px 0 8px; font-family: var(--font-hanja); font-weight: 500; letter-spacing: 2px; }
+.band-seg { display: flex; justify-content: center; border-color: #3a3d44; margin: 0 auto 6px; width: fit-content; }
+.band-seg label { color: #ddd; }
+.band-seg label + label { border-color: #3a3d44; }
+#tonggi { width: 100%; max-width: 440px; display: block; margin: 0 auto; font-family: var(--font-hanja); }
+.rel-toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; margin: 6px 0; }
+.rel-toggles .only-shi { color: #e9e9ea; border-left: 1px solid #3a3d44; padding-left: 10px; }
+.rel-toggles label { display: inline-flex; gap: 3px; align-items: center; }
+.t-zs { color: #4ade80; } .t-gs { color: #a7f3c0; } .t-zk { color: #f87171; } .t-gk { color: #fca5a5; } .t-ch { color: #c084fc; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.st-table th, .st-table td { border-bottom: 1px solid #2c2f36; padding: 3px 4px; text-align: center; }
+.st-table th { color: #9aa0a6; font-weight: 500; }
+.st-强 { color: #fbbf24; font-weight: 700; } .st-平 { color: #e5e7eb; } .st-弱 { color: #60a5fa; }
+.rel-list { font-size: 13px; line-height: 1.7; margin-top: 8px; font-family: var(--font-hanja); }
+.rel-list .k { display: inline-block; min-width: 38px; font-weight: 700; }
+.legend { font-size: 13px; margin-top: 10px; text-align: center; color: #cfd2d6; }
+.legend b { display: block; }
+.legend ol { display: inline-block; text-align: left; margin: 4px 0 0; padding-left: 18px; }
+.band-note { text-align: center; font-size: 12px; color: #9aa0a6; }
+
+.rules summary { cursor: pointer; font-weight: 600; }
+.rules li { margin: 3px 0; }
+.rules li.todo { color: #b45309; }
