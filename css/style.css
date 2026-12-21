@@ -140,3 +140,4 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .rules summary { cursor: pointer; font-weight: 600; }
 .rules li { margin: 3px 0; }
 .rules li.todo { color: #b45309; }
+.form-error { color: var(--red); margin: 0; width: 100%; }

@@ -219,10 +219,13 @@
   }
 
   function run(input) {
+    var err = $('form-error');
     try {
       state.result = H.compute(input);
+      err.hidden = true;
     } catch (e) {
-      alert('계산할 수 없습니다: ' + e.message);
+      err.textContent = '계산할 수 없습니다. 날짜와 시간을 확인해 주세요. (' + e.message + ')';
+      err.hidden = false;
       return;
     }
     try { localStorage.setItem(STORE, JSON.stringify(input)); } catch (e) { /* 저장 안 돼도 계속 */ }
