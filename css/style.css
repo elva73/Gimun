@@ -150,3 +150,6 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .end-return { color: #4ade80; } .end-loop, .end-stop { color: #fca5a5; }
 .flow-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 13px; margin: 4px 0; }
 .flow-legend .muted { color: #9aa0a6; font-size: 12px; }
+.mark-legend { text-align: center; font-size: 12px; color: #9aa0a6; margin: 2px 0 4px; }
+.mode-both .flow-legend, .mode-both .rel-toggles { display: none; }
+.tonggi-panel:not(.mode-both) .mark-legend { display: none; }

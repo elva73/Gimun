@@ -23,7 +23,8 @@
   function sectorAngle(i) { return -90 + 72 * i; }
 
   // 한 띠 안에서 숫자 자리: 칸 안에 고르게, 넷 이상이면 두 줄
-  function layoutBand(sectors, rin, rout) {
+  function layoutBand(sectors, rin, rout, gap) {
+    gap = gap || 8;
     var pos = {};
     root.Hongguk.SECTORS.forEach(function (s, i) {
       var list = sectors[s], k = list.length, two = k > 3;
@@ -32,7 +33,7 @@
         var idx = two ? Math.floor(j / 2) : j;
         var n = two ? (row ? Math.floor(k / 2) : Math.ceil(k / 2)) : k;
         var r = two ? (row ? rin + (rout - rin) * 0.72 : rin + (rout - rin) * 0.3) : (rin + rout) / 2;
-        var span = Math.min(50, (n - 1) * 2 * (BADGE + 8) / r * 180 / Math.PI);
+        var span = Math.min(56, (n - 1) * (2 * BADGE + gap) / r * 180 / Math.PI);
         var deg = sectorAngle(i) + (n > 1 ? -span / 2 + idx * span / (n - 1) : 0);
         pos[item.palace] = polar(r, deg);
       });
@@ -70,7 +71,8 @@
 
     // 원과 구획선
     el('circle', { cx: C, cy: C, r: R_OUT, fill: 'none', stroke: '#8c8f96', 'stroke-width': 1.2 }, svg);
-    el('circle', { cx: C, cy: C, r: R_MID, fill: 'none', stroke: '#2f9e44', 'stroke-width': 1.2 }, svg);
+    var both = opts.band === 'both';
+    if (both) el('circle', { cx: C, cy: C, r: R_MID, fill: 'none', stroke: '#2f9e44', 'stroke-width': 1.2 }, svg);
     el('circle', { cx: C, cy: C, r: R_LQ, fill: '#1b1d22', stroke: '#e36fb0', 'stroke-width': 1.4 }, svg);
     H.SECTORS.forEach(function (s, i) {
       var p1 = polar(R_LQ, sectorAngle(i) + 36), p2 = polar(R_OUT, sectorAngle(i) + 36);
@@ -80,14 +82,20 @@
     });
     el('circle', { cx: C, cy: C, r: R_HUB, fill: 'url(#hubg)', stroke: '#222' }, svg);
     var lb = polar(R_MID - 10, -50), lb2 = polar(R_OUT - 10, -50);
-    el('text', { x: lb.x, y: lb.y, 'font-size': 10, fill: '#5b8f6a' }, svg, '地盤 1~45');
-    el('text', { x: lb2.x, y: lb2.y, 'font-size': 10, fill: '#8c8f96' }, svg, '天盤 46~90');
+    if (both) {
+      el('text', { x: lb.x, y: lb.y, 'font-size': 10, fill: '#5b8f6a' }, svg, '地盤 1~45');
+      el('text', { x: lb2.x, y: lb2.y, 'font-size': 10, fill: '#8c8f96' }, svg, '天盤 46~90');
+    } else {
+      el('text', { x: lb2.x, y: lb2.y, 'font-size': 11, fill: '#8c8f96' }, svg, opts.band === 'earth' ? '地盤 1~45세' : '天盤 46~90세');
+    }
 
     var bands = opts.band === 'both' ? ['earth', 'heaven'] : [opts.band];
     var data = {}, positions = {};
     bands.forEach(function (b) {
       data[b] = H.tonggi(result, b);
-      positions[b] = b === 'earth' ? layoutBand(data[b].sectors, R_LQ + 8, R_MID - 4) : layoutBand(data[b].sectors, R_MID + 4, R_OUT - 8);
+      // 천반·지반 따로 볼 때는 같은 크기로 원 전체를 씀
+      if (bands.length === 1) positions[b] = layoutBand(data[b].sectors, R_LQ + 14, R_OUT - 14, 16);
+      else positions[b] = b === 'earth' ? layoutBand(data[b].sectors, R_LQ + 8, R_MID - 4, 34) : layoutBand(data[b].sectors, R_MID + 4, R_OUT - 8, 34);
     });
 
     // 육친과 강약
@@ -108,7 +116,7 @@
       var pos = positions[b];
 
       // 삼형·삼살 묶음: 해당 수를 둘러싼 띠
-      (result.shinsal.groups || []).forEach(function (g) {
+      (both ? [] : (result.shinsal.groups || [])).forEach(function (g) {
         var pts = g.palaces.map(function (p) { return pos[p]; }).filter(Boolean);
         if (!pts.length) return;
         var col = g.name === '三殺' ? '#f59e0b' : '#38bdf8';
@@ -121,7 +129,7 @@
       });
 
       // 흐린 관계선 (선택)
-      if (opts.showAll) {
+      if (opts.showAll && !both) {
         data[b].relations.forEach(function (r) {
           if (!r.type || !opts.types[r.type]) return;
           if (opts.onlyShi && r.fromS !== '世' && r.toS !== '世') return;
@@ -134,7 +142,7 @@
       // 통기 흐름: 世에서 이어지는 길은 굵게, 나머지는 점선
       var onPath = {};
       data[b].flows.paths.forEach(function (pth) { pth.steps.forEach(function (st) { onPath[st.from.palace] = true; }); });
-      Object.keys(data[b].flows.edges).forEach(function (k) {
+      if (!both) Object.keys(data[b].flows.edges).forEach(function (k) {
         var st = data[b].flows.edges[k], main = onPath[k];
         if (!main && !opts.showSide) return;
         el('path', {
@@ -150,11 +158,16 @@
         el('circle', { cx: q.x, cy: q.y, r: BADGE, fill: b === 'earth' ? '#16201a' : '#1a1c22', stroke: on ? '#fbbf24' : (yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': on ? 3 : 1.4 }, badgeLayer);
         el('text', { x: q.x, y: q.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 19, 'font-weight': 700, fill: yang ? '#ffffff' : '#c9ccd2' }, badgeLayer, H.HANNUM[num]);
         el('text', { x: q.x, y: q.y + BADGE + 10, 'text-anchor': 'middle', 'font-size': 9, fill: '#8b9099', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, H.PALACE[p]);
+        if (both) {
+          var mk = data[b].marks[p];
+          var mt = el('text', { x: q.x + BADGE + 3, y: q.y + 4, 'font-size': 11, 'font-weight': 700, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer);
+          mk.forEach(function (v) { el('tspan', { fill: v ? '#fbbf24' : '#60a5fa' }, mt, v ? 'O' : 'X'); });
+        }
       });
     });
 
     // 삼형·삼살 이름표 (왼쪽 위 모서리)
-    (result.shinsal.groups || []).forEach(function (g, i) {
+    (both ? [] : (result.shinsal.groups || [])).forEach(function (g, i) {
       var col = g.name === '三殺' ? '#f59e0b' : '#38bdf8';
       el('text', { x: 6, y: 16 + i * 16, 'font-size': 12, fill: col }, svg, '▬ ' + g.name + ' ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮');
     });

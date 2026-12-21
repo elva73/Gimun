@@ -121,7 +121,7 @@
     state.sounAge = age;
     sd.value = state.daeunAge;
     ss.value = state.sounAge;
-    state.band = age <= 45 ? 'earth' : 'heaven';
+    state.band = 'both';
   }
 
   function selectedDaeun() { return H.palaceLuckAt(state.result, state.daeunAge); }
@@ -166,6 +166,7 @@
   // ------------------------------------------------------------ 통기도
   function renderTonggi(r) {
     document.querySelectorAll('#band-seg input').forEach(function (i) { i.checked = i.value === state.band; });
+    document.querySelector('.tonggi-panel').classList.toggle('mode-both', state.band === 'both');
     var dl = selectedDaeun();
     var data = window.Tonggi.draw($('tonggi'), r, {
       band: state.band, types: state.types, onlyShi: state.onlyShi, showAll: state.showAll, showSide: state.showSide,
@@ -261,7 +262,7 @@
   });
   $('sel-daeun').addEventListener('change', function (e) {
     state.daeunAge = Number(e.target.value);
-    state.band = state.daeunAge <= 45 ? 'earth' : 'heaven';
+    if (state.band !== 'both') state.band = state.daeunAge <= 45 ? 'earth' : 'heaven';
     renderGrid(state.result); renderTonggi(state.result);
   });
   $('sel-soun').addEventListener('change', function (e) {
