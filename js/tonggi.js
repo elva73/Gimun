@@ -47,6 +47,32 @@
     return pos;
   }
 
+  // 묶음 선: 원 둘레를 따라 각도 순서로 이어서 다른 반을 가로지르지 않게 함
+  function bandPath(pts, offset) {
+    var ps = pts.map(function (q) {
+      var dx = q.x - C, dy = q.y - C;
+      return { a: Math.atan2(dy, dx), r: Math.sqrt(dx * dx + dy * dy) };
+    }).sort(function (u, v) { return u.a - v.a; });
+    // 가장 큰 빈 각도 다음부터 시작해 짧은 쪽으로 이음
+    var gapI = 0, gapV = -1;
+    ps.forEach(function (p, i) {
+      var nx = ps[(i + 1) % ps.length];
+      var g = (nx.a - p.a + 2 * Math.PI) % (2 * Math.PI);
+      if (g > gapV) { gapV = g; gapI = (i + 1) % ps.length; }
+    });
+    var seq = ps.slice(gapI).concat(ps.slice(0, gapI));
+    var d = "", shift = offset * 5;
+    seq.forEach(function (p, i) {
+      if (i === 0) { d += 'M' + (C + (p.r - shift) * Math.cos(p.a)) + ',' + (C + (p.r - shift) * Math.sin(p.a)); return; }
+      var q = seq[i - 1], da = (p.a - q.a + 2 * Math.PI) % (2 * Math.PI);
+      for (var k = 1; k <= 24; k++) {
+        var t = k / 24, ang = q.a + da * t, r = q.r + (p.r - q.r) * t - shift;
+        d += ' L' + (C + r * Math.cos(ang)) + ',' + (C + r * Math.sin(ang));
+      }
+    });
+    return d;
+  }
+
   // 두 점을 잇는 휜 화살표 경로 (진행 방향 왼쪽으로 휨)
   function curve(a, b, bend) {
     var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -127,9 +153,8 @@
         var pts = g.palaces.map(function (p) { return pos[p]; }).filter(Boolean);
         if (!pts.length) return;
         var col = groupColor(g);
-        if (pts.length > 1 && !both) {
-          var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + q.x + ',' + q.y; }).join(' ') + (pts.length > 2 ? ' Z' : '');
-          el('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 1.2, 'stroke-dasharray': '2 5', opacity: 0.7 }, groupLayer);
+        if (pts.length > 1) {
+          el('path', { d: bandPath(pts, gi), fill: 'none', stroke: col, 'stroke-width': 2.2, opacity: 0.85, 'stroke-linecap': 'round' }, groupLayer);
         }
         pts.forEach(function (q) {
           el('circle', { cx: q.x, cy: q.y, r: BADGE + 3 + gi * 3, fill: 'none', stroke: col, 'stroke-width': 2 }, ringLayer);
