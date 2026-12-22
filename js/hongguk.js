@@ -498,7 +498,9 @@
     }
     return out;
   }
-  function tonggi(result, band, allNums) {
+  // addSelf: 천반만 볼 때 世 칸에 내 지반수(我)를 따로 넣음. 이 수는 궁 번호 대신 SELF(10) 로 부름.
+  var SELF = 10;
+  function tonggi(result, band, allNums, addSelf) {
     var shiNum = result.shiNum;
     var sectors = {};
     var vis = visiblePalaces(result, allNums);
@@ -507,6 +509,8 @@
       var n = result.palaces[p][band];
       sectors[liuqinSector(shiNum, n)].push({ palace: p, num: n, yang: isYang(n) });
     });
+    var withSelf = addSelf && band === 'heaven';
+    if (withSelf) sectors['世'].unshift({ palace: SELF, num: shiNum, yang: isYang(shiNum), self: true });
     // 강약: 개수 + 월령
     var strength = {};
     SECTORS.forEach(function (s, i) {
@@ -554,6 +558,17 @@
       marks[q] = [wx === '旺' || wx === '相', m2, gen && !hit && !kong];
       markWhy[q] = { wangxiang: wx, partner: partner, gen: gen, chong: hit, kong: kong, jianwang: pe === e };
     });
+    if (withSelf) {
+      var gen2 = false, hit2 = false;
+      vis.forEach(function (r3) {
+        var x3 = result.palaces[r3][band];
+        if (generates(elemOf(x3), elemOf(shiNum))) gen2 = true;
+        if (isChong(x3, shiNum)) hit2 = true;
+      });
+      var pt = result.palaces[result.shi].heaven, wx2 = wangxiang(elemOf(shiNum), result.monthZhi);
+      var kong2 = result.kongwang.palaces.indexOf(result.shi) >= 0;
+      marks[SELF] = [wx2 === '旺' || wx2 === '相', !isChong(shiNum, pt) && (elemOf(pt) === elemOf(shiNum) || generates(elemOf(pt), elemOf(shiNum))), gen2 && !hit2 && !kong2];
+    }
     // 칸별 강약을 OXO 합계로 다시 매김 (흐름에서 같은 순위일 때 씀)
     SECTORS.forEach(function (s2) {
       var sc = 0;
@@ -713,6 +728,7 @@
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
     { ok: true, text: '숫자 옆 강약 OXO: ①월령 旺·相 ②같은 궁 천지반 겸왕이거나 생을 받음 (극·충·설기면 X) ③같은 반 동처 수의 생을 받고 충·공망 없음 (사용자가 준 원리 기준)' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
+    { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
     { ok: true, text: '중궁 격국: 천반·지반이 冲이면 沖局, 같은 오행 元局, 상생 和局, 상극 戰局. 지반 5 일 때 천반 2·8 沖局*, 3 戰局*, 7 元局* (사용자 지정, 참고 화면 두 개와 일치)' },
     { ok: true, text: '성국: 연지궁·중궁·일지궁 세 수가 상생으로 이어지면 (순서 무관) 眞生成局 100%, 假生成局 50%, 충을 맞으면 약화 표시 (사용자 지정)' },
     { ok: false, text: '刑局의 수 조합, 和局에서 제외되는 "밑줄 친 일부 조합", 성국 우선 통기는 아직 반영 안 함' },
@@ -727,7 +743,7 @@
   }
 
   return {
-    compute: function (input) { return withSeongguk(compute(input)); }, geju: geju, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
+    compute: function (input) { return withSeongguk(compute(input)); }, geju: geju, SELF: SELF, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
     relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang,
     GRID: GRID, PALACE: PALACE, HANNUM: HANNUM, SECTORS: SECTORS, TAIYI_SHORT: TAIYI_SHORT,
     GAN_KO: GAN_KO, ZHI_KO: ZHI_KO, GAN: GAN, ZHI: ZHI, RULE_NOTES: RULE_NOTES, pad: pad

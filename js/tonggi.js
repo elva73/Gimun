@@ -124,7 +124,7 @@
     var bands = opts.band === 'both' ? ['earth', 'heaven'] : [opts.band];
     var data = {}, positions = {};
     bands.forEach(function (b) {
-      data[b] = H.tonggi(result, b, opts.allNums);
+      data[b] = H.tonggi(result, b, opts.allNums, !both);
       // 천반·지반 따로 볼 때는 같은 크기로 원 전체를 씀
       if (bands.length === 1) positions[b] = layoutBand(data[b].sectors, R_LQ + 14, R_OUT - 14, 16);
       else positions[b] = b === 'earth' ? layoutBand(data[b].sectors, R_LQ + 8, R_MID - 4, 34) : layoutBand(data[b].sectors, R_MID + 4, R_OUT - 8, 34);
@@ -188,17 +188,14 @@
       var hl = opts.highlight && opts.highlight.band === b ? opts.highlight.palace : 0;
       var dongSet = H.visiblePalaces(result, false);
       Object.keys(pos).forEach(function (p) {
-        var q = pos[p], num = result.palaces[p][b], yang = H.isYang(num), on = Number(p) === hl;
-        var faded = opts.allNums && dongSet.indexOf(Number(p)) < 0;
+        var isSelf = Number(p) === H.SELF;
+        var q = pos[p], num = isSelf ? result.shiNum : result.palaces[p][b], yang = H.isYang(num), on = !isSelf && Number(p) === hl;
+        var faded = !isSelf && opts.allNums && dongSet.indexOf(Number(p)) < 0;
         var sgk = result.seongguk[b], inSg = sgk && sgk.order.indexOf(Number(p)) >= 0;
         el('circle', { cx: q.x, cy: q.y, r: BADGE, opacity: faded ? 0.45 : 1, fill: inSg ? (b === 'earth' ? '#14532d' : '#4c1d95') : (b === 'earth' ? '#16201a' : '#1a1c22'), stroke: on ? '#fbbf24' : (yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': on ? 3 : 1.4 }, badgeLayer);
         el('text', { x: q.x, y: q.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 19, 'font-weight': 700, fill: yang ? '#ffffff' : '#c9ccd2' }, badgeLayer, H.HANNUM[num]);
-        el('text', { x: q.x, y: q.y + BADGE + 10, 'text-anchor': 'middle', 'font-size': 9, fill: '#8b9099', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, H.PALACE[p]);
-        // 천반만 볼 때 我宮(世궁)에 내 지반수 표시
-        if (!both && b === 'heaven' && Number(p) === result.shi) {
-          el('circle', { cx: q.x, cy: q.y, r: BADGE + 4, fill: 'none', stroke: '#f87171', 'stroke-width': 2 }, badgeLayer);
-          el('text', { x: q.x, y: q.y - BADGE - 7, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#fca5a5', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, '我 ' + H.HANNUM[result.shiNum]);
-        }
+        if (isSelf) el('circle', { cx: q.x, cy: q.y, r: BADGE + 4, fill: 'none', stroke: '#f87171', 'stroke-width': 2 }, badgeLayer);
+        el('text', { x: q.x, y: q.y + BADGE + 10, 'text-anchor': 'middle', 'font-size': isSelf ? 10 : 9, 'font-weight': isSelf ? 700 : 400, fill: isSelf ? '#fca5a5' : '#8b9099', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, isSelf ? '我 (地)' : H.PALACE[p]);
         if (both) {
           var mk = data[b].marks[p];
           var mt = el('text', { x: q.x + BADGE + 3, y: q.y + 4, 'font-size': 11, 'font-weight': 700, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer);
