@@ -139,5 +139,13 @@ check('C 소운 (남자)', () => {
   const e = { 巽: [2, 11, 20, 29, 38, 53, 62, 71, 80], 離: [7, 16, 25, 34, 43, 49, 58, 67, 76], 震: [1, 10, 19, 28, 37, 52, 61, 70, 79], 中: [3, 12, 21, 30, 39, 45, 54, 63, 72], 兌: [5, 14, 23, 32, 41, 47, 56, 65, 74], 艮: [6, 15, 24, 33, 42, 48, 57, 66, 75], 坎: [8, 17, 26, 35, 44, 50, 59, 68, 77], 乾: [4, 13, 22, 31, 40, 46, 55, 64, 73] };
   for (const [n, v] of Object.entries(e)) assert.deepStrictEqual(c.palaces[P(n)].smallAges.slice(0, 9), v, n);
 });
+check('강약 OXO 예제: 2000 乾 지반 世 三 OXO, 1973 坎 지반 世 二 XXX', () => {
+  const ox = (y, m, d, h, mi, pal) => {
+    const r = H.compute({ gender: 'F', calendar: 'solar', y, m, d, h, mi, today: { y: 2026, m: 12, d: 21 } });
+    return H.tonggi(r, 'earth').marks[P(pal)].map(v => v ? 'O' : 'X').join('');
+  };
+  assert.strictEqual(ox(2000, 2, 11, 8, 36, '乾'), 'OXO');
+  assert.strictEqual(ox(1973, 5, 4, 21, 0, '坎'), 'XXX');
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
