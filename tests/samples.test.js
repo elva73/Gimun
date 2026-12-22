@@ -92,7 +92,12 @@ check('통기 관계 정의', () => {
 check('중궁 격국: A 和局, B 戰局 (참고 화면)', () => assert.deepStrictEqual([a.geju.name, b.geju.name], ['和局', '戰局']));
 check('중궁 격국 규칙', () => {
   assert.strictEqual(H.geju(9, 3).name, '沖局');
-  assert.strictEqual(H.geju(5, 10).name, '元局');
+  assert.strictEqual(H.geju(5, 10).name, '刑局');
+  assert.strictEqual(H.geju(3, 2).name, '刑局');
+  assert.strictEqual(H.geju(6, 1).name, '元局');
+  assert.strictEqual(H.geju(7, 7).name, '沖局');
+  assert.strictEqual(H.geju(5, 9).name, '和局');
+  assert.strictEqual(H.geju(1, 5).name, '戰局');
   assert.strictEqual(H.geju(3, 5).name, '戰局'); // 지반 5 예외
   assert.strictEqual(H.geju(7, 5).name, '元局');
 });

@@ -161,3 +161,4 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .palace.sg-earth { background: #e7f7ec; } .palace.sg-heaven { background: #f3ecff; }
 .palace.sg-both { background: linear-gradient(135deg, #e7f7ec 50%, #f3ecff 50%); }
 .ss-sge { background: #16a34a; } .ss-sgh { background: #7c3aed; }
+.geju-刑局 { color: #b45309; }
