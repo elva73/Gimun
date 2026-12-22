@@ -471,6 +471,7 @@
       age: { korean: koreanAge, fullYears: Math.floor(months / 12), fullMonths: ((months % 12) + 12) % 12 },
       daeun: { su: du.su, forward: forward, list: daeun, days: du.days, jie: du.jie },
       monthZhi: monthGz[1],
+      kongwang: kongwang(dayGz),
       shinsal: shinsal(pillars)
     };
   }
@@ -522,24 +523,42 @@
         sectors[ctlT].forEach(function (b) { rels.push({ from: a, to: b, fromS: s, toS: ctlT, type: relation(a.num, b.num) }); });
       });
     });
-    // 충: 마주보는 궁 (확인 필요)
-    var chong = [[1, 9], [8, 2], [3, 7], [4, 6]].filter(function (pr) { return vis.indexOf(pr[0]) >= 0 && vis.indexOf(pr[1]) >= 0; }).map(function (pr) {
-      var a = result.palaces[pr[0]][band], b = result.palaces[pr[1]][band];
-      return { a: { palace: pr[0], num: a }, b: { palace: pr[1], num: b }, rel: relation(a, b) || relation(b, a) || (elemOf(a) === elemOf(b) ? '比和' : '') };
+    // 충: 9·3, 4·8, 6·2, 1·7 (같은 반에 올라간 수끼리)
+    var chong = [];
+    vis.forEach(function (pa, i) {
+      vis.slice(i + 1).forEach(function (pb) {
+        var a = result.palaces[pa][band], b = result.palaces[pb][band];
+        if (isChong(a, b)) chong.push({ a: { palace: pa, num: a }, b: { palace: pb, num: b }, rel: '冲' });
+      });
     });
-    // 수마다 강약 표시 OOO: [월령 旺相, 궁이 생하거나 같은 오행, 같은 반에 생하거나 같은 오행 수가 있음]
-    var marks = {};
+    // 수마다 강약 OXO
+    //  ① 월령: 월지 계절이 그 수의 오행과 같거나 생하면(旺·相) O
+    //  ② 천지반: 같은 궁의 짝 수가 같은 오행(겸왕)이거나 그 수를 생하면 O, 극·충·설기면 X
+    //  ③ 지원: 같은 반에 올라간 다른 수가 그 수를 생해 주고, 충을 맞지 않고, 공망이 아니면 O
+    var other = band === 'earth' ? 'heaven' : 'earth';
+    var marks = {}, markWhy = {};
     vis.forEach(function (q) {
       var n = result.palaces[q][band], e = elemOf(n);
       var wx = wangxiang(e, result.monthZhi);
-      var pe = PALACE_ELEM[q];
-      var help = false;
+      var partner = result.palaces[q][other], pe = elemOf(partner);
+      var m2 = !isChong(n, partner) && (pe === e || generates(pe, e));
+      var gen = false, hit = false;
       vis.forEach(function (r2) {
         if (r2 === q) return;
-        var e2 = elemOf(result.palaces[r2][band]);
-        if (e2 === e || generates(e2, e)) help = true;
+        var x = result.palaces[r2][band];
+        if (generates(elemOf(x), e)) gen = true;
+        if (isChong(x, n)) hit = true;
       });
-      marks[q] = [wx === '旺' || wx === '相', pe === e || generates(pe, e), help];
+      var kong = result.kongwang.palaces.indexOf(q) >= 0;
+      marks[q] = [wx === '旺' || wx === '相', m2, gen && !hit && !kong];
+      markWhy[q] = { wangxiang: wx, partner: partner, gen: gen, chong: hit, kong: kong, jianwang: pe === e };
+    });
+    // 칸별 강약을 OXO 합계로 다시 매김 (흐름에서 같은 순위일 때 씀)
+    SECTORS.forEach(function (s2) {
+      var sc = 0;
+      sectors[s2].forEach(function (it) { marks[it.palace].forEach(function (v) { if (v) sc++; }); });
+      strength[s2].score = sc;
+      strength[s2].label = sc >= 3 ? '强' : (sc >= 1 ? '平' : '弱');
     });
     // 홍국수 묶음: 세 수가 이 반에 모두 있으면 묶음 (三刑 二三九, 三殺 五七九)
     var numGroups = NUM_GROUPS.map(function (g) {
@@ -548,24 +567,25 @@
       var all = g.nums.every(function (n) { return palaces.some(function (q3) { return result.palaces[q3][band] === n; }); });
       return { name: g.name, nums: g.nums, palaces: palaces, numBased: true, complete: all, band: band };
     }).filter(function (g) { return g.complete; });
-    return { visible: vis, sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, numGroups: numGroups, flows: flows(result, band, sectors, strength) };
+    return { visible: vis, sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, markWhy: markWhy, numGroups: numGroups, flows: flows(result, band, sectors, strength) };
   }
 
   // 통기 흐름: 모든 수는 한 곳으로만 갑니다 (사용자 지정).
-  // 갈 수 있는 곳: 시계방향 다음 칸(生), 가로질러 한 칸 건너 칸(剋). 그중 마주보는 궁이면 冲.
+  // 갈 수 있는 곳: 시계방향 다음 칸(生), 가로질러 한 칸 건너 칸(剋). 9·3, 4·8, 6·2, 1·7 이면 冲.
   // 우선순위 冲 > 眞生 > 眞剋 > 假生 > 假剋, 같으면 더 강한 칸.
   // 世의 수에서 출발해 화살표를 따라가며 世로 돌아오는지 봅니다.
   var FLOW_RANK = { '冲': 0, '眞生': 1, '眞剋': 2, '假生': 3, '假剋': 4 };
-  var OPPOSITE = { 1: 9, 9: 1, 8: 2, 2: 8, 3: 7, 7: 3, 4: 6, 6: 4 };
+  // 冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)
+  var CHONG_PAIRS = ['9-3', '4-8', '6-2', '1-7'];
+  function isChong(a, b) { return CHONG_PAIRS.indexOf(a + '-' + b) >= 0 || CHONG_PAIRS.indexOf(b + '-' + a) >= 0; }
   function flows(result, band, sectors, strength) {
     var where = {};
     SECTORS.forEach(function (s) { sectors[s].forEach(function (it) { where[it.palace] = { s: s, it: it }; }); });
     function best(node) {
       var out = [], i = SECTORS.indexOf(node.s);
-      var op = OPPOSITE[node.it.palace];
       [SECTORS[(i + 1) % 5], SECTORS[(i + 2) % 5]].forEach(function (ts) {
         sectors[ts].forEach(function (b) {
-          var t = b.palace === op ? '冲' : relation(node.it.num, b.num);
+          var t = isChong(node.it.num, b.num) ? '冲' : relation(node.it.num, b.num);
           if (t) out.push({ to: where[b.palace], type: t });
         });
       });
@@ -595,6 +615,15 @@
       return { start: st, steps: steps, end: end };
     });
     return { edges: edges, paths: paths };
+  }
+
+  // ---------------------------------------------------------------- 공망 (일주 기준)
+  function kongwang(dayGz) {
+    var xun = Math.floor(cycleIndex(dayGz) / 10);
+    var zs = ['戌亥', '申酉', '午未', '辰巳', '寅卯', '子丑'][xun];
+    var ps = [];
+    zs.split('').forEach(function (z) { var p = ZHI_PALACE[z]; if (ps.indexOf(p) < 0) ps.push(p); });
+    return { zhi: zs, palaces: ps };
   }
 
   // ---------------------------------------------------------------- 삼형·삼살 (사주 지지 기준)
@@ -646,8 +675,10 @@
     { ok: false, text: '홍국 팔문 붙이는 법 (지금은 연국 시가팔문을 표시)' },
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
-    { ok: false, text: '冲의 기준 (지금은 生·剋 방향 안에서 마주보는 궁), 같은 순위일 때 강한 곳 판단 (지금은 개수 + 월령)' },
-    { ok: false, text: '숫자 옆 강약 OOO: ①월령이 旺·相 ②궁(坎水 坤土 震木 巽木 中土 乾金 兌金 艮土 離火)이 생하거나 같은 오행 ③같은 반에 생해 주거나 같은 오행 수가 있음 (기준 확인 필요)' },
+    { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
+    { ok: true, text: '숫자 옆 강약 OXO: ①월령 旺·相 ②같은 궁 천지반 겸왕이거나 생을 받음 (극·충·설기면 X) ③같은 반 동처 수의 생을 받고 충·공망 없음 (사용자가 준 원리 기준)' },
+    { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
+    { ok: false, text: '성국(歲·中·日 연결), 0순위 80%, 극 70%·충 90% 에너지 소모 같은 비율 계산은 아직 넣지 않음' },
     { ok: true, text: '홍국수 묶음: 三刑 二三九, 三殺 五七九 가 한 반에 모두 있으면 통기도에서 묶음. 천반끼리, 지반끼리만 묶음 (사용자 지정)' },
     { ok: false, text: '삼형·삼살 기준: 지금은 사주 네 지지로 찾고, 그 지지가 있는 궁의 수를 통기도에서 묶음 (삼살은 연지 기준)' }
   ];

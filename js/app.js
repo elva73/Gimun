@@ -165,7 +165,7 @@
             '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + c.god.slice(-1) + '</span></div>';
         }
         html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
-          '<div class="p-name">' + PALACE_INFO[p] + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
+          '<div class="p-name">' + PALACE_INFO[p] + (r.kongwang.palaces.indexOf(p) >= 0 ? ' <span class="ss ss-kong">空亡</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
           '<div class="p-ages">' + ages + '</div>' +
           '</div>';
       });

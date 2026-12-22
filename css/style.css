@@ -154,3 +154,4 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .mode-both .flow-legend, .mode-both .rel-toggles { display: none; }
 .tonggi-panel:not(.mode-both) .mark-legend { display: none; }
 .center .p-name { bottom: auto; top: 44px; }
+.ss-kong { background: #6b7280; }
