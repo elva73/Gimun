@@ -472,6 +472,7 @@
       daeun: { su: du.su, forward: forward, list: daeun, days: du.days, jie: du.jie },
       monthZhi: monthGz[1],
       kongwang: kongwang(dayGz),
+      geju: geju(hc, ec2),
       shinsal: shinsal(pillars)
     };
   }
@@ -617,6 +618,40 @@
     return { edges: edges, paths: paths };
   }
 
+  // ---------------------------------------------------------------- 중궁 격국 (사용자가 준 원리)
+  // 중궁 천반수·지반수 관계: 冲이면 沖局, 같은 오행이면 元局, 상생이면 和局, 상극이면 戰局.
+  // 중궁 지반이 5일 때 천반 2·8 은 沖局*, 3 은 戰局*, 7 은 元局* (예외)
+  function geju(h, e) {
+    if (e === 5 && { 2: 1, 3: 1, 7: 1, 8: 1 }[h]) {
+      return { name: { 2: '沖局', 3: '戰局', 7: '元局', 8: '沖局' }[h], detail: '中宮 地盤 5 예외', star: true };
+    }
+    if (isChong(h, e)) return { name: '沖局', detail: '冲' };
+    if (elemOf(h) === elemOf(e)) return { name: '元局', detail: '比和' };
+    var r = relation(h, e), r2 = relation(e, h);
+    if ((r && r.slice(1) === '生') || (r2 && r2.slice(1) === '生')) return { name: '和局', detail: (r && r.slice(1) === '生') ? r : r2 };
+    return { name: '戰局', detail: (r && r.slice(1) === '剋') ? r : r2 };
+  }
+
+  // 성국: 연지궁·중궁·일지궁 세 수가 상생으로 한 줄로 이어지면 (순서 무관). 반(천/지)마다 봄.
+  function seongguk(result, band) {
+    var yp = ZHI_PALACE[result.pillars.year[1]], dp = ZHI_PALACE[result.pillars.day[1]];
+    if (yp === dp || yp === 5 || dp === 5) return null;
+    var ps = [yp, 5, dp], perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    for (var i = 0; i < perms.length; i++) {
+      var o = perms[i].map(function (k) { return ps[k]; });
+      var n = o.map(function (p) { return result.palaces[p][band]; });
+      if (generates(elemOf(n[0]), elemOf(n[1])) && generates(elemOf(n[1]), elemOf(n[2]))) {
+        var t1 = relation(n[0], n[1]), t2 = relation(n[1], n[2]);
+        var zhen = t1 === '眞生' && t2 === '眞生';
+        // 성국 수가 다른 동처·중궁 수에게 충을 맞으면 약해짐
+        var vis = visiblePalaces(result, false), hit = false;
+        o.forEach(function (p) { vis.forEach(function (q) { if (isChong(result.palaces[p][band], result.palaces[q][band])) hit = true; }); });
+        return { band: band, name: zhen ? '眞生成局' : '假生成局', power: zhen ? 100 : 50, order: o, nums: n, weakened: hit };
+      }
+    }
+    return null;
+  }
+
   // ---------------------------------------------------------------- 공망 (일주 기준)
   function kongwang(dayGz) {
     var xun = Math.floor(cycleIndex(dayGz) / 10);
@@ -678,13 +713,21 @@
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
     { ok: true, text: '숫자 옆 강약 OXO: ①월령 旺·相 ②같은 궁 천지반 겸왕이거나 생을 받음 (극·충·설기면 X) ③같은 반 동처 수의 생을 받고 충·공망 없음 (사용자가 준 원리 기준)' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
+    { ok: true, text: '중궁 격국: 천반·지반이 冲이면 沖局, 같은 오행 元局, 상생 和局, 상극 戰局. 지반 5 일 때 천반 2·8 沖局*, 3 戰局*, 7 元局* (사용자 지정, 참고 화면 두 개와 일치)' },
+    { ok: true, text: '성국: 연지궁·중궁·일지궁 세 수가 상생으로 이어지면 (순서 무관) 眞生成局 100%, 假生成局 50%, 충을 맞으면 약화 표시 (사용자 지정)' },
+    { ok: false, text: '刑局의 수 조합, 和局에서 제외되는 "밑줄 친 일부 조합", 성국 우선 통기는 아직 반영 안 함' },
     { ok: false, text: '성국(歲·中·日 연결), 0순위 80%, 극 70%·충 90% 에너지 소모 같은 비율 계산은 아직 넣지 않음' },
     { ok: true, text: '홍국수 묶음: 三刑 二三九, 三殺 五七九 가 한 반에 모두 있으면 통기도에서 묶음. 천반끼리, 지반끼리만 묶음 (사용자 지정)' },
     { ok: false, text: '삼형·삼살 기준: 지금은 사주 네 지지로 찾고, 그 지지가 있는 궁의 수를 통기도에서 묶음 (삼살은 연지 기준)' }
   ];
 
+  function withSeongguk(result) {
+    result.seongguk = { earth: seongguk(result, 'earth'), heaven: seongguk(result, 'heaven') };
+    return result;
+  }
+
   return {
-    compute: compute, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
+    compute: function (input) { return withSeongguk(compute(input)); }, geju: geju, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
     relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang,
     GRID: GRID, PALACE: PALACE, HANNUM: HANNUM, SECTORS: SECTORS, TAIYI_SHORT: TAIYI_SHORT,
     GAN_KO: GAN_KO, ZHI_KO: ZHI_KO, GAN: GAN, ZHI: ZHI, RULE_NOTES: RULE_NOTES, pad: pad

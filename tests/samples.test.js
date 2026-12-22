@@ -89,6 +89,13 @@ check('통기 관계 정의', () => {
   assert.strictEqual(H.relation(1, 7), '眞剋');  // 양水 → 양火
   assert.strictEqual(H.relation(1, 2), '假剋');  // 양水 → 음火
 });
+check('중궁 격국: A 和局, B 戰局 (참고 화면)', () => assert.deepStrictEqual([a.geju.name, b.geju.name], ['和局', '戰局']));
+check('중궁 격국 규칙', () => {
+  assert.strictEqual(H.geju(9, 3).name, '沖局');
+  assert.strictEqual(H.geju(5, 10).name, '元局');
+  assert.strictEqual(H.geju(3, 5).name, '戰局'); // 지반 5 예외
+  assert.strictEqual(H.geju(7, 5).name, '元局');
+});
 // 통기도 동처 사례 (사용자가 준 문서): 동처와 중궁의 수만 올라감
 check('통기도 동처 사례 1 (庚辰 戊寅 己亥 戊辰)', () => {
   const r = H.compute({ gender: 'M', calendar: 'solar', y: 2000, m: 2, d: 11, h: 8, mi: 0, today, juMethod: 'zhirun' });

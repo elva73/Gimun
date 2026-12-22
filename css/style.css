@@ -145,7 +145,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .rules li { margin: 3px 0; }
 .rules li.todo { color: #b45309; }
 .form-error { color: var(--red); margin: 0; width: 100%; }
-.ss { font-size: 10px; padding: 0 3px; border-radius: 3px; color: #fff; }
+.ss { white-space: nowrap; display: inline-block; line-height: 1.3; font-size: 10px; padding: 0 3px; border-radius: 3px; color: #fff; }
 .ss-sa { background: #d97706; } .ss-xing { background: #0284c7; }
 .end-return { color: #4ade80; } .end-loop, .end-stop { color: #fca5a5; }
 .flow-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 13px; margin: 4px 0; }
@@ -153,5 +153,11 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .mark-legend { text-align: center; font-size: 12px; color: #9aa0a6; margin: 2px 0 4px; }
 .mode-both .flow-legend, .mode-both .rel-toggles { display: none; }
 .tonggi-panel:not(.mode-both) .mark-legend { display: none; }
-.center .p-name { bottom: auto; top: 44px; }
+.center .p-name { bottom: auto; top: 44px; max-width: 92px; line-height: 1.6; }
 .ss-kong { background: #6b7280; }
+.geju { position: absolute; right: 6px; top: 40px; text-align: right; font-size: 17px; font-weight: 700; color: #b91c1c; line-height: 1.1; }
+.geju small { display: block; font-size: 10.5px; font-weight: 400; color: #6b7280; }
+.geju-和局 { color: #15803d; } .geju-元局 { color: #1d4ed8; } .geju-沖局 { color: #7e22ce; }
+.palace.sg-earth { background: #e7f7ec; } .palace.sg-heaven { background: #f3ecff; }
+.palace.sg-both { background: linear-gradient(135deg, #e7f7ec 50%, #f3ecff 50%); }
+.ss-sge { background: #16a34a; } .ss-sgh { background: #7c3aed; }

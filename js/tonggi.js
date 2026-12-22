@@ -190,9 +190,15 @@
       Object.keys(pos).forEach(function (p) {
         var q = pos[p], num = result.palaces[p][b], yang = H.isYang(num), on = Number(p) === hl;
         var faded = opts.allNums && dongSet.indexOf(Number(p)) < 0;
-        el('circle', { cx: q.x, cy: q.y, r: BADGE, opacity: faded ? 0.45 : 1, fill: b === 'earth' ? '#16201a' : '#1a1c22', stroke: on ? '#fbbf24' : (yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': on ? 3 : 1.4 }, badgeLayer);
+        var sgk = result.seongguk[b], inSg = sgk && sgk.order.indexOf(Number(p)) >= 0;
+        el('circle', { cx: q.x, cy: q.y, r: BADGE, opacity: faded ? 0.45 : 1, fill: inSg ? (b === 'earth' ? '#14532d' : '#4c1d95') : (b === 'earth' ? '#16201a' : '#1a1c22'), stroke: on ? '#fbbf24' : (yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': on ? 3 : 1.4 }, badgeLayer);
         el('text', { x: q.x, y: q.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 19, 'font-weight': 700, fill: yang ? '#ffffff' : '#c9ccd2' }, badgeLayer, H.HANNUM[num]);
         el('text', { x: q.x, y: q.y + BADGE + 10, 'text-anchor': 'middle', 'font-size': 9, fill: '#8b9099', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, H.PALACE[p]);
+        // 천반만 볼 때 我宮(世궁)에 내 지반수 표시
+        if (!both && b === 'heaven' && Number(p) === result.shi) {
+          el('circle', { cx: q.x, cy: q.y, r: BADGE + 4, fill: 'none', stroke: '#f87171', 'stroke-width': 2 }, badgeLayer);
+          el('text', { x: q.x, y: q.y - BADGE - 7, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#fca5a5', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, '我 ' + H.HANNUM[result.shiNum]);
+        }
         if (both) {
           var mk = data[b].marks[p];
           var mt = el('text', { x: q.x + BADGE + 3, y: q.y + 4, 'font-size': 11, 'font-weight': 700, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer);
@@ -211,8 +217,12 @@
     if (!both) (result.shinsal.groups || []).forEach(function (g) {
       labels.push({ g: g, text: g.name + ' ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮 (지지)' });
     });
+    bands.forEach(function (b) {
+      var sgk = result.seongguk[b];
+      if (sgk) labels.push({ g: { name: '成局' }, color: b === 'earth' ? '#4ade80' : '#a78bfa', text: sgk.name + ' ' + sgk.power + '% (' + (b === 'earth' ? '地' : '天') + ')' + (sgk.weakened ? ' 충으로 약화' : '') });
+    });
     labels.forEach(function (l, i) {
-      el('text', { x: 6, y: 16 + i * 16, 'font-size': 12, fill: groupColor(l.g) }, svg, '▬ ' + l.text);
+      el('text', { x: 6, y: 16 + i * 16, 'font-size': 12, fill: l.color || groupColor(l.g) }, svg, (l.color ? '● ' : '▬ ') + l.text);
     });
     return data;
   }

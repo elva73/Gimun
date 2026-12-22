@@ -140,7 +140,8 @@
     H.GRID.forEach(function (row) {
       row.forEach(function (p) {
         var c = r.palaces[p];
-        var cls = 'palace' + (p === 5 ? ' center' : '') + (dl && dl.palace === p ? ' sel-daeun' : '') + (sounP === p ? ' sel-soun' : '');
+        var sgE = r.seongguk.earth && r.seongguk.earth.order.indexOf(p) >= 0, sgH = r.seongguk.heaven && r.seongguk.heaven.order.indexOf(p) >= 0;
+        var cls = 'palace' + (sgE && sgH ? ' sg-both' : sgE ? ' sg-earth' : sgH ? ' sg-heaven' : '') + (p === 5 ? ' center' : '') + (dl && dl.palace === p ? ' sel-daeun' : '') + (sounP === p ? ' sel-soun' : '');
         // 천간 위치는 검정 "年干·月干…", 지지 위치는 파랑 "年支·月支…" (같은 궁이면 "日時干"처럼 합침)
         var ORD = '年月日時';
         function mk(kind, suffix) {
@@ -158,6 +159,7 @@
           '<div class="p-marks"><span>' + gan + '</span><span>' + zhi + '</span></div>' +
           '<div class="p-top"><span class="yr">' + yr + '</span><span class="lqh">' + c.liuqinHeaven + '</span><span class="rng">' + lh.from + '~' + lh.to + '</span></div>';
         if (p === 5) {
+          html += '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>' + r.geju.detail + ' · ' + c.liuqinEarth + '</small></div>';
           html += '<div class="p-row"><span></span>' + numBox(c.heaven) + '<span></span><span></span></div>' +
             '<div class="p-row"><span></span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span></span></div>';
         } else {
@@ -165,7 +167,7 @@
             '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + c.god.slice(-1) + '</span></div>';
         }
         html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
-          '<div class="p-name">' + PALACE_INFO[p] + (r.kongwang.palaces.indexOf(p) >= 0 ? ' <span class="ss ss-kong">空亡</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
+          '<div class="p-name">' + PALACE_INFO[p] + (sgE ? ' <span class="ss ss-sge">地成局</span>' : '') + (sgH ? ' <span class="ss ss-sgh">天成局</span>' : '') + (r.kongwang.palaces.indexOf(p) >= 0 ? ' <span class="ss ss-kong">空亡</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
           '<div class="p-ages">' + ages + '</div>' +
           '</div>';
       });
@@ -186,29 +188,11 @@
     var bands = state.band === 'both' ? ['earth', 'heaven'] : [state.band];
     var names = { earth: '地盤 (1~45세)', heaven: '天盤 (46~90세)' };
 
-    var st = '';
-    bands.forEach(function (b) {
-      st += '<table class="st-table"><tr><th colspan="6">' + names[b] + ' 강약</th></tr><tr><th>六親</th><th>五行</th><th>수</th><th>개수</th><th>月令</th><th>강약</th></tr>';
-      H.SECTORS.forEach(function (s) {
-        var x = data[b].strength[s];
-        var nums = data[b].sectors[s].map(function (i) { return H.HANNUM[i.num]; }).join(' ');
-        st += '<tr><td>' + s + '</td><td>' + x.elem + '</td><td>' + (nums || '-') + '</td><td>' + x.count + '</td><td>' + x.wangxiang + '</td><td class="st-' + x.label + '">' + x.label + '</td></tr>';
-      });
-      st += '</table>';
-    });
-    $('tonggi-strength').innerHTML = st;
-
+    $('tonggi-strength').innerHTML = '';
     var fl = '<div class="flow-list">';
-    var END = { 'return': '世로 돌아옴', loop: '世로 못 돌아오고 맴돎', stop: '더 갈 곳 없음' };
     bands.forEach(function (b) {
-      fl += '<div><b>' + names[b] + ' 通氣</b></div>';
-      data[b].flows.paths.forEach(function (f) {
-        fl += '<div>世 ' + H.HANNUM[f.start.num] + '<small>(' + H.PALACE[f.start.palace] + ')</small>';
-        f.steps.forEach(function (st) {
-          fl += '<span class="t" style="color:' + window.Tonggi.COLORS[st.type] + '">' + st.type + '</span>' + st.toS + ' ' + H.HANNUM[st.to.num] + '<small>(' + H.PALACE[st.to.palace] + ')</small>';
-        });
-        fl += ' <small class="end-' + f.end + '">· ' + END[f.end] + '</small></div>';
-      });
+      var sgk = r.seongguk[b];
+      if (sgk) fl += '<div><b>' + (b === 'earth' ? '地盤' : '天盤') + ' ' + sgk.name + ' ' + sgk.power + '%</b> : ' + sgk.order.map(function (p, i) { return H.PALACE[p] + H.HANNUM[sgk.nums[i]]; }).join(' → ') + (sgk.weakened ? ' <small>(충으로 약화)</small>' : '') + '</div>';
     });
     var sg = r.shinsal.groups, ng = [];
     bands.forEach(function (b) {
