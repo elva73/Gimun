@@ -71,6 +71,14 @@ check('구성·팔신·연국팔문 A', () => {
   const e = { 巽: '柱六合傷', 離: '心太陰杜', 坤: '蓬騰蛇景', 震: '芮白虎生', 兌: '任直符死', 艮: '英玄武休', 坎: '輔九地開', 乾: '沖九天驚' };
   for (const [n, v] of Object.entries(e)) { const p = a.palaces[P(n)]; assert.strictEqual(p.star + p.god + p.door, v, n); }
 });
+for (const [k, r, e] of [['A', a, { 巽: '休', 離: '開', 坤: '杜', 震: '景', 兌: '生', 艮: '傷', 坎: '驚', 乾: '死' }],
+  ['B', b, { 巽: '開', 離: '休', 坤: '景', 震: '杜', 兌: '驚', 艮: '死', 坎: '生', 乾: '傷' }]]) {
+  check('홍국 팔문 ' + k, () => { for (const [n, v] of Object.entries(e)) assert.strictEqual(r.palaces[P(n)].hongDoor, v, n); });
+}
+check('태을구성 A', () => {
+  const e = { 巽: '太陰', 離: '軒轅', 坤: '太乙', 震: '天乙', 中: '咸池', 兌: '天符', 艮: '招搖', 坎: '攝提', 乾: '靑龍' };
+  for (const [n, v] of Object.entries(e)) assert.strictEqual(a.palaces[P(n)].taieul, v, n);
+});
 check('팔신 B', () => {
   const e = { 巽: '太陰', 離: '六合', 坤: '勾陳', 震: '騰蛇', 兌: '朱雀', 艮: '直符', 坎: '九天', 乾: '九地' };
   for (const [n, v] of Object.entries(e)) assert.strictEqual(b.palaces[P(n)].god, v, n);
@@ -116,16 +124,44 @@ check('통기도 동처 사례 2 (己酉 戊辰 辛酉 己亥)', () => {
   assert.deepStrictEqual([r.palaces[P('兌')].earth, r.palaces[P('兌')].liuqinEarth, r.palaces[5].earth, r.palaces[5].liuqinEarth], [8, '世', 1, '父']);
   assert.deepStrictEqual(H.tonggi(r, 'earth').visible, [P('巽'), P('中'), P('乾'), P('兌')].sort((x, y) => x - y));
 });
-check('강약 OXO 확인값 (2000-02-11 08:36, 2015-09-27 06:30)', () => {
+// 참고 화면 C : 陽男 2000-02-11 08:36 (양둔, 남자)
+const c = H.compute({ gender: 'M', calendar: 'solar', y: 2000, m: 2, d: 11, h: 8, mi: 36, today, juMethod: 'zhirun' });
+check('C 국·대운수·중궁 격국', () => assert.deepStrictEqual([c.ju.term, c.ju.yuan, c.ju.yang, c.ju.num, c.daeun.su, c.daeun.list[0].gz, c.geju.name], ['立春', '中元', true, 5, 8, '己卯', '沖局']));
+check('C 9궁 (구성 팔신 연국문 태을 생기 홍국문)', () => {
+  const e = { 巽: '輔九地景咸池遊魂休', 離: '英九天死軒轅天宜生', 坤: '芮直符驚天符福德死', 震: '沖朱雀杜靑龍絶命景', 兌: '柱騰蛇開太乙歸魂開', 艮: '任勾陳傷攝提絶體驚', 坎: '蓬六合生招搖禍害傷', 乾: '心太陰休天乙生氣杜', 中: '太陰' };
+  for (const [n, v] of Object.entries(e)) { const p = c.palaces[P(n)]; assert.strictEqual(p.star + p.god + p.door + p.taieul + p.taiyi + p.hongDoor, v, n); }
+});
+check('C 궁별 대운 (남자)', () => {
+  const e = { 巽: [60, 60, 38, 38], 離: [70, 75, 13, 18], 坤: [63, 65, 27, 35], 震: [61, 62, 36, 37], 中: [55, 59, 39, 45], 兌: [83, 90, 4, 7], 艮: [76, 82, 8, 12], 坎: [66, 69, 19, 26], 乾: [46, 54, 1, 3] };
+  for (const [n, v] of Object.entries(e)) { const p = c.palaces[P(n)]; assert.deepStrictEqual([p.luckHeaven.from, p.luckHeaven.to, p.luckEarth.from, p.luckEarth.to], v, n); }
+});
+check('C 소운 (남자)', () => {
+  const e = { 巽: [2, 11, 20, 29, 38, 53, 62, 71, 80], 離: [7, 16, 25, 34, 43, 49, 58, 67, 76], 震: [1, 10, 19, 28, 37, 52, 61, 70, 79], 中: [3, 12, 21, 30, 39, 45, 54, 63, 72], 兌: [5, 14, 23, 32, 41, 47, 56, 65, 74], 艮: [6, 15, 24, 33, 42, 48, 57, 66, 75], 坎: [8, 17, 26, 35, 44, 50, 59, 68, 77], 乾: [4, 13, 22, 31, 40, 46, 55, 64, 73] };
+  for (const [n, v] of Object.entries(e)) assert.deepStrictEqual(c.palaces[P(n)].smallAges.slice(0, 9), v, n);
+});
+check('강약 OXO 확인값 (2000-02-11 08:36, 2015-09-27 06:30, 1973-05-04 21:00)', () => {
   const ox = (y, m, d, h, mi, band, pal) => {
     const r = H.compute({ gender: 'M', calendar: 'solar', y, m, d, h, mi, today: { y: 2026, m: 12, d: 21 } });
     return H.tonggi(r, band).marks[P(pal)].map(v => v ? 'O' : 'X').join('');
   };
   assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '乾'), 'OXO');
-  assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '巽'), 'OXO');
-  for (const [band, pal, v] of [['earth', '坤', 'OOO'], ['heaven', '坤', 'OOO'], ['earth', '兌', 'OOO'], ['heaven', '兌', 'OOO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX']])
+  assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '巽'), 'OXX'); // 木월령에 水는 설기
+  for (const [band, pal, v] of [['earth', '坤', 'OOO'], ['heaven', '坤', 'OOO'], ['earth', '兌', 'OOO'], ['heaven', '兌', 'OOO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX'], ['earth', '震', 'XXX'], ['heaven', '中', 'XXO'], ['heaven', '離', 'OXX']])
     assert.strictEqual(ox(2015, 9, 27, 6, 30, band, pal), v, band + pal);
-  // 1973 坎 世 二 는 예전 확인값 XXX, 지금 규칙은 XXO (월령 休) — 사용자에게 다시 확인 중
+  assert.strictEqual(ox(1973, 5, 4, 21, 0, 'earth', '坎'), 'XXX');
+});
+// 사용자가 준 월령 표와 사례
+check('월령 (사례와 환절기 경계)', () => {
+  const s = (y, m, d) => H.compute({ gender: 'M', calendar: 'solar', y, m, d, h: 12, mi: 0, today }).wolryeong;
+  for (const [y, m, d, e] of [[2000, 2, 11, '木'], [2017, 3, 10, '木'], [1966, 6, 25, '火'], [2014, 9, 4, '金'], [1989, 10, 27, '土'],
+    [2026, 2, 3, '土'], [2026, 2, 4, '木'], [2026, 4, 16, '木'], [2026, 4, 17, '土'], [2026, 5, 4, '土'], [2026, 5, 5, '火'],
+    [2026, 7, 19, '火'], [2026, 7, 20, '土'], [2026, 8, 6, '土'], [2026, 8, 7, '金'], [2026, 10, 19, '金'], [2026, 10, 20, '土'],
+    [2026, 11, 6, '土'], [2026, 11, 7, '水'], [2026, 1, 16, '水'], [2026, 1, 17, '土']])
+    assert.strictEqual(s(y, m, d), e, [y, m, d].join('-'));
+});
+check('월령 득령은 旺·相뿐', () => {
+  const win = { 木: '木火', 火: '火土', 土: '土金', 金: '金水', 水: '水木' };
+  for (const k of Object.keys(win)) assert.strictEqual([...'木火土金水'].filter(e => '旺相'.includes(H.wangxiang(e, k))).sort().join(''), [...win[k]].sort().join(''), k);
 });
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
