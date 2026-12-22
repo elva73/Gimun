@@ -487,14 +487,24 @@
   var SECTORS = ['世', '孫', '財', '官', '父'];
   var NUM_GROUPS = [{ name: '三刑', nums: [2, 3, 9] }, { name: '三殺', nums: [5, 7, 9] }];
   var PALACE_ELEM = { 1: '水', 2: '土', 3: '木', 4: '木', 5: '土', 6: '金', 7: '金', 8: '土', 9: '火' };
-  function tonggi(result, band) {
+  // 통기도에 올라가는 궁: 동처(年·月·日·時 지지가 있는 궁)와 중궁. allNums 이면 아홉 궁 모두.
+  function visiblePalaces(result, allNums) {
+    var out = [];
+    for (var p = 1; p <= 9; p++) {
+      var dong = result.palaces[p].markers.some(function (m) { return m.kind === 'zhi'; });
+      if (allNums || p === 5 || dong) out.push(p);
+    }
+    return out;
+  }
+  function tonggi(result, band, allNums) {
     var shiNum = result.shiNum;
     var sectors = {};
+    var vis = visiblePalaces(result, allNums);
     SECTORS.forEach(function (s) { sectors[s] = []; });
-    for (var p = 1; p <= 9; p++) {
+    vis.forEach(function (p) {
       var n = result.palaces[p][band];
       sectors[liuqinSector(shiNum, n)].push({ palace: p, num: n, yang: isYang(n) });
-    }
+    });
     // 강약: 개수 + 월령
     var strength = {};
     SECTORS.forEach(function (s, i) {
@@ -513,32 +523,32 @@
       });
     });
     // 충: 마주보는 궁 (확인 필요)
-    var chong = [[1, 9], [8, 2], [3, 7], [4, 6]].map(function (pr) {
+    var chong = [[1, 9], [8, 2], [3, 7], [4, 6]].filter(function (pr) { return vis.indexOf(pr[0]) >= 0 && vis.indexOf(pr[1]) >= 0; }).map(function (pr) {
       var a = result.palaces[pr[0]][band], b = result.palaces[pr[1]][band];
       return { a: { palace: pr[0], num: a }, b: { palace: pr[1], num: b }, rel: relation(a, b) || relation(b, a) || (elemOf(a) === elemOf(b) ? '比和' : '') };
     });
     // 수마다 강약 표시 OOO: [월령 旺相, 궁이 생하거나 같은 오행, 같은 반에 생하거나 같은 오행 수가 있음]
     var marks = {};
-    for (var q = 1; q <= 9; q++) {
+    vis.forEach(function (q) {
       var n = result.palaces[q][band], e = elemOf(n);
       var wx = wangxiang(e, result.monthZhi);
       var pe = PALACE_ELEM[q];
       var help = false;
-      for (var r2 = 1; r2 <= 9; r2++) {
-        if (r2 === q) continue;
+      vis.forEach(function (r2) {
+        if (r2 === q) return;
         var e2 = elemOf(result.palaces[r2][band]);
         if (e2 === e || generates(e2, e)) help = true;
-      }
+      });
       marks[q] = [wx === '旺' || wx === '相', pe === e || generates(pe, e), help];
-    }
+    });
     // 홍국수 묶음: 세 수가 이 반에 모두 있으면 묶음 (三刑 二三九, 三殺 五七九)
     var numGroups = NUM_GROUPS.map(function (g) {
       var palaces = [];
-      for (var q2 = 1; q2 <= 9; q2++) if (g.nums.indexOf(result.palaces[q2][band]) >= 0) palaces.push(q2);
+      vis.forEach(function (q2) { if (g.nums.indexOf(result.palaces[q2][band]) >= 0) palaces.push(q2); });
       var all = g.nums.every(function (n) { return palaces.some(function (q3) { return result.palaces[q3][band] === n; }); });
       return { name: g.name, nums: g.nums, palaces: palaces, numBased: true, complete: all, band: band };
     }).filter(function (g) { return g.complete; });
-    return { sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, numGroups: numGroups, flows: flows(result, band, sectors, strength) };
+    return { visible: vis, sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, numGroups: numGroups, flows: flows(result, band, sectors, strength) };
   }
 
   // 통기 흐름: 모든 수는 한 곳으로만 갑니다 (사용자 지정).
@@ -624,6 +634,7 @@
   }
 
   var RULE_NOTES = [
+    { ok: true, text: '통기도에 올라가는 수: 동처(年·月·日·時 지지가 있는 궁)와 중궁의 천반·지반수만 (사용자 지정, 사례 두 개와 일치)' },
     { ok: true, text: '홍국수: 천간 합·지지 합을 9로 나눈 나머지를 중궁에, 천반은 낙서 역행·지반은 순행으로 1씩 더함' },
     { ok: true, text: '世궁 = 일지가 있는 궁, 육친은 世궁 지반수 기준 (官은 음양 다름, 鬼는 같음)' },
     { ok: true, text: '궁별 대운: 世궁에서 1~45세는 지반수만큼 순행, 46~90세는 천반수만큼 역행 (10은 빠진 수로 계산)' },
@@ -642,7 +653,7 @@
   ];
 
   return {
-    compute: compute, tonggi: tonggi, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
+    compute: compute, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
     relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang,
     GRID: GRID, PALACE: PALACE, HANNUM: HANNUM, SECTORS: SECTORS, TAIYI_SHORT: TAIYI_SHORT,
     GAN_KO: GAN_KO, ZHI_KO: ZHI_KO, GAN: GAN, ZHI: ZHI, RULE_NOTES: RULE_NOTES, pad: pad

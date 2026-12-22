@@ -89,5 +89,20 @@ check('통기 관계 정의', () => {
   assert.strictEqual(H.relation(1, 7), '眞剋');  // 양水 → 양火
   assert.strictEqual(H.relation(1, 2), '假剋');  // 양水 → 음火
 });
+// 통기도 동처 사례 (사용자가 준 문서): 동처와 중궁의 수만 올라감
+check('통기도 동처 사례 1 (庚辰 戊寅 己亥 戊辰)', () => {
+  const r = H.compute({ gender: 'M', calendar: 'solar', y: 2000, m: 2, d: 11, h: 8, mi: 0, today, juMethod: 'zhirun' });
+  assert.deepStrictEqual(Object.values(r.pillars).join(''), '庚辰戊寅己亥戊辰');
+  const t = H.tonggi(r, 'earth');
+  assert.deepStrictEqual(t.visible, [P('巽'), P('中'), P('乾'), P('艮')].sort((x, y) => x - y));
+  const pair = n => [r.palaces[P(n)].heaven, r.palaces[P(n)].earth, r.palaces[P(n)].liuqinEarth];
+  assert.deepStrictEqual([pair('巽'), pair('艮'), pair('乾')], [[1, 1, '父'], [7, 5, '財'], [9, 3, '世']]);
+});
+check('통기도 동처 사례 2 (己酉 戊辰 辛酉 己亥)', () => {
+  const r = H.compute({ gender: 'M', calendar: 'solar', y: 1969, m: 4, d: 16, h: 22, mi: 0, today, juMethod: 'zhirun' });
+  assert.deepStrictEqual(Object.values(r.pillars).join(''), '己酉戊辰辛酉己亥');
+  assert.deepStrictEqual([r.palaces[P('兌')].earth, r.palaces[P('兌')].liuqinEarth, r.palaces[5].earth, r.palaces[5].liuqinEarth], [8, '世', 1, '父']);
+  assert.deepStrictEqual(H.tonggi(r, 'earth').visible, [P('巽'), P('中'), P('乾'), P('兌')].sort((x, y) => x - y));
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);

@@ -3,7 +3,7 @@
   'use strict';
   var H = window.Hongguk;
   var form = document.getElementById('input-form');
-  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false, showSide: true };
+  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false, showSide: true, allNums: false };
   var STORE = 'gimun.lastInput';
 
   function $(id) { return document.getElementById(id); }
@@ -175,7 +175,7 @@
     document.querySelector('.tonggi-panel').classList.toggle('mode-both', state.band === 'both');
     var dl = selectedDaeun();
     var data = window.Tonggi.draw($('tonggi'), r, {
-      band: state.band, types: state.types, onlyShi: state.onlyShi, showAll: state.showAll, showSide: state.showSide,
+      band: state.band, types: state.types, onlyShi: state.onlyShi, showAll: state.showAll, showSide: state.showSide, allNums: state.allNums,
       highlight: dl ? { palace: dl.palace, band: dl.from <= 45 ? 'earth' : 'heaven' } : null
     });
     var bands = state.band === 'both' ? ['earth', 'heaven'] : [state.band];
@@ -280,6 +280,10 @@
   $('sel-soun').addEventListener('change', function (e) {
     state.sounAge = Number(e.target.value);
     renderGrid(state.result);
+  });
+  $('all-nums').addEventListener('change', function (e) {
+    state.allNums = e.target.checked;
+    renderTonggi(state.result);
   });
   $('band-seg').addEventListener('change', function (e) {
     state.band = e.target.value;

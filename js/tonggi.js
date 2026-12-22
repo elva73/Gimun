@@ -124,7 +124,7 @@
     var bands = opts.band === 'both' ? ['earth', 'heaven'] : [opts.band];
     var data = {}, positions = {};
     bands.forEach(function (b) {
-      data[b] = H.tonggi(result, b);
+      data[b] = H.tonggi(result, b, opts.allNums);
       // 천반·지반 따로 볼 때는 같은 크기로 원 전체를 씀
       if (bands.length === 1) positions[b] = layoutBand(data[b].sectors, R_LQ + 14, R_OUT - 14, 16);
       else positions[b] = b === 'earth' ? layoutBand(data[b].sectors, R_LQ + 8, R_MID - 4, 34) : layoutBand(data[b].sectors, R_MID + 4, R_OUT - 8, 34);
@@ -186,9 +186,11 @@
 
       // 숫자 칸 (맨 위)
       var hl = opts.highlight && opts.highlight.band === b ? opts.highlight.palace : 0;
+      var dongSet = H.visiblePalaces(result, false);
       Object.keys(pos).forEach(function (p) {
         var q = pos[p], num = result.palaces[p][b], yang = H.isYang(num), on = Number(p) === hl;
-        el('circle', { cx: q.x, cy: q.y, r: BADGE, fill: b === 'earth' ? '#16201a' : '#1a1c22', stroke: on ? '#fbbf24' : (yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': on ? 3 : 1.4 }, badgeLayer);
+        var faded = opts.allNums && dongSet.indexOf(Number(p)) < 0;
+        el('circle', { cx: q.x, cy: q.y, r: BADGE, opacity: faded ? 0.45 : 1, fill: b === 'earth' ? '#16201a' : '#1a1c22', stroke: on ? '#fbbf24' : (yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': on ? 3 : 1.4 }, badgeLayer);
         el('text', { x: q.x, y: q.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 19, 'font-weight': 700, fill: yang ? '#ffffff' : '#c9ccd2' }, badgeLayer, H.HANNUM[num]);
         el('text', { x: q.x, y: q.y + BADGE + 10, 'text-anchor': 'middle', 'font-size': 9, fill: '#8b9099', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, H.PALACE[p]);
         if (both) {
