@@ -159,7 +159,7 @@
           '<div class="p-marks"><span>' + gan + '</span><span>' + zhi + '</span></div>' +
           '<div class="p-top"><span class="yr">' + yr + '</span><span class="lqh">' + c.liuqinHeaven + '</span><span class="rng">' + lh.from + '~' + lh.to + '</span></div>';
         if (p === 5) {
-          html += '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>' + r.geju.detail + ' · ' + c.liuqinEarth + '</small></div>';
+          html += '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>中宮 ' + c.liuqinEarth + (r.geju.star ? ' · 地盤5 예외' : '') + '</small></div>';
           html += '<div class="p-row"><span></span>' + numBox(c.heaven) + '<span></span><span></span></div>' +
             '<div class="p-row"><span></span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span></span></div>';
         } else {
