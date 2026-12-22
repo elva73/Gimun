@@ -154,21 +154,24 @@
         var yr = '';
         for (var a = age; a < age + 9; a++) if (H.smallLuckPalace(a, r.smallLuck) === p) { yr = by + a - 1; break; }
         var lh = c.luckHeaven, le = c.luckEarth;
-        var ages = c.smallAges.map(function (a) { return a === state.sounAge ? '<b>' + a + '</b>' : a; }).join(',');
+        var ages = c.smallAges.map(function (a) { return a === state.sounAge ? '<b>' + a + '</b>' : a; }).join(',<wbr>');
+        var sg = r.signs[p];
+        var side = '<span class="sal sal-y">' + (sg.year ? '歲' + sg.year : '') + '</span><span class="sal sal-d">' + (sg.day ? '日' + sg.day : '') + '</span>';
         html += '<div class="' + cls + '" data-p="' + p + '">' +
           '<div class="p-marks"><span>' + gan + '</span><span>' + zhi + '</span></div>' +
+          (p === 5 ? '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>中宮 ' + c.liuqinEarth + (r.geju.star ? ' · 地盤5 예외' : '') + '</small></div>' : '') +
           '<div class="p-top"><span class="yr">' + yr + '</span><span class="lqh">' + c.liuqinHeaven + '</span><span class="rng">' + lh.from + '~' + lh.to + '</span></div>';
         if (p === 5) {
-          html += '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>中宮 ' + c.liuqinEarth + (r.geju.star ? ' · 地盤5 예외' : '') + '</small></div>';
-          html += '<div class="p-row"><span></span>' + numBox(c.heaven) + '<span></span><span></span></div>' +
-            '<div class="p-row"><span></span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span></span></div>';
+          html += '<div class="p-body"><div><div class="p-row"><span></span>' + numBox(c.heaven) + '<span></span><span></span></div>' +
+            '<div class="p-row"><span></span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span></span></div></div>' + side + '</div>';
         } else {
-          html += '<div class="p-row"><span class="small" title="홍국 팔문">' + c.hongDoor + '</span>' + numBox(c.heaven) + '<span class="stem">' + c.heavenStem + '</span><span class="small">' + c.star + '</span></div>' +
-            '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + c.god.slice(-1) + '</span></div>';
+          html += '<div class="p-body"><div><div class="p-row"><span class="small" title="홍국 팔문">' + c.hongDoor + '</span>' + numBox(c.heaven) + '<span class="stem">' + c.heavenStem + '</span><span class="small">' + c.star + '</span></div>' +
+            '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + (c.god === '直符' ? '直' : c.god.slice(-1)) + '</span></div></div>' + side + '</div>';
         }
-        html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
+        html += '<div class="p-ext">' + sg.extra.map(function (x) { return '<span class="x-' + (x.indexOf('空') >= 0 ? 'kong' : 'gil') + '">' + x + '</span>'; }).join('') + (sg.gyeokhyeong ? '<span class="x-hyeong">六儀擊刑</span>' : '') + '</div>';
+        html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="stages" title="십이운성">' + sg.stages + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
           '<div class="p-sub"><span title="태을구성">' + c.taieul + '</span>' + (c.door ? '<span title="연국 시가팔문">時家 ' + c.door + '門</span>' : '') + '</div>' +
-          '<div class="p-name">' + PALACE_INFO[p] + (sgE ? ' <span class="ss ss-sge">地成局</span>' : '') + (sgH ? ' <span class="ss ss-sgh">天成局</span>' : '') + (r.kongwang.palaces.indexOf(p) >= 0 ? ' <span class="ss ss-kong">空亡</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
+          '<div class="p-name">' + PALACE_INFO[p] + (sgE ? ' <span class="ss ss-sge">地成局</span>' : '') + (sgH ? ' <span class="ss ss-sgh">天成局</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
           '<div class="p-ages">' + ages + '</div>' +
           '</div>';
       });
