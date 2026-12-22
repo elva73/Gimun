@@ -127,11 +127,5 @@ check('강약 OXO 확인값 (2000-02-11 08:36, 2015-09-27 06:30)', () => {
     assert.strictEqual(ox(2015, 9, 27, 6, 30, band, pal), v, band + pal);
   // 1973 坎 世 二 는 예전 확인값 XXX, 지금 규칙은 XXO (월령 休) — 사용자에게 다시 확인 중
 });
-    return H.tonggi(r, 'earth').marks[P(pal)].map(v => v ? 'O' : 'X').join('');
-  };
-  assert.strictEqual(ox(2000, 2, 11, 8, 36, '乾'), 'OXO');
-  assert.strictEqual(ox(2000, 2, 11, 8, 36, '巽'), 'OXO');
-  // 1973 坎 世 二 는 예전 확인값 XXX 와 새 기준(XOO)이 달라 사용자에게 다시 확인 중
-});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
