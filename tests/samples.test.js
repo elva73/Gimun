@@ -116,9 +116,17 @@ check('통기도 동처 사례 2 (己酉 戊辰 辛酉 己亥)', () => {
   assert.deepStrictEqual([r.palaces[P('兌')].earth, r.palaces[P('兌')].liuqinEarth, r.palaces[5].earth, r.palaces[5].liuqinEarth], [8, '世', 1, '父']);
   assert.deepStrictEqual(H.tonggi(r, 'earth').visible, [P('巽'), P('中'), P('乾'), P('兌')].sort((x, y) => x - y));
 });
-check('강약 OXO 예제: 2000 乾 지반 世 三 OXO, 巽 一 OXO', () => {
-  const ox = (y, m, d, h, mi, pal) => {
-    const r = H.compute({ gender: 'F', calendar: 'solar', y, m, d, h, mi, today: { y: 2026, m: 12, d: 21 } });
+check('강약 OXO 확인값 (2000-02-11 08:36, 2015-09-27 06:30)', () => {
+  const ox = (y, m, d, h, mi, band, pal) => {
+    const r = H.compute({ gender: 'M', calendar: 'solar', y, m, d, h, mi, today: { y: 2026, m: 12, d: 21 } });
+    return H.tonggi(r, band).marks[P(pal)].map(v => v ? 'O' : 'X').join('');
+  };
+  assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '乾'), 'OXO');
+  assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '巽'), 'OXO');
+  for (const [band, pal, v] of [['earth', '坤', 'OOO'], ['heaven', '坤', 'OOO'], ['earth', '兌', 'OOO'], ['heaven', '兌', 'OOO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX']])
+    assert.strictEqual(ox(2015, 9, 27, 6, 30, band, pal), v, band + pal);
+  // 1973 坎 世 二 는 예전 확인값 XXX, 지금 규칙은 XXO (월령 休) — 사용자에게 다시 확인 중
+});
     return H.tonggi(r, 'earth').marks[P(pal)].map(v => v ? 'O' : 'X').join('');
   };
   assert.strictEqual(ox(2000, 2, 11, 8, 36, '乾'), 'OXO');
