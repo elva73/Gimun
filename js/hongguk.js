@@ -703,6 +703,44 @@
     return { zhi: zs, palaces: ps };
   }
 
+  // ---------------------------------------------------------------- 9궁 신살·십이운성 (1주차 수업자료 명반 네 장과 대조)
+  // 지지의 홍국수. 劫·馬·亡·天乙·日祿·天馬 는 이 수가 지반수로 놓인 궁에, 年·華·空 은 지지 자리 궁에 붙음
+  var ZHI_HONG = { '子': 1, '丑': 10, '寅': 3, '卯': 8, '辰': 5, '巳': 2, '午': 7, '未': 10, '申': 9, '酉': 4, '戌': 5, '亥': 6 };
+  // 삼합국마다 [劫殺, 驛馬, 亡身, 年殺, 華蓋]
+  var SAMHAP = { '申子辰': '巳寅亥酉辰', '寅午戌': '亥申巳卯戌', '巳酉丑': '寅亥申午丑', '亥卯未': '申巳寅子未' };
+  var ILROK = { '甲': '寅', '乙': '卯', '丙': '巳', '丁': '午', '戊': '巳', '己': '午', '庚': '申', '辛': '酉', '壬': '亥', '癸': '子' };
+  // 天乙貴人 [낮 卯~申시, 밤]. 庚일은 수업자료 명반(1989-10-27 辰시)에 표시가 없어 기준을 확인할 때까지 비워 둠
+  var CHEONEUL = { '甲': '未丑', '乙': '申子', '丙': '酉亥', '丁': '亥酉', '戊': '丑未', '己': '子申', '辛': '寅午', '壬': '卯巳', '癸': '巳卯' };
+  var CHEONMA = { '寅': '午', '申': '午', '卯': '申', '酉': '申', '辰': '戌', '戌': '戌', '巳': '子', '亥': '子', '午': '寅', '子': '寅', '未': '辰', '丑': '辰' };
+  // 六儀擊刑: 천반 기의가 이 궁에 있을 때
+  var GYEOKHYEONG = { 3: '戊', 2: '己', 8: '庚', 9: '辛', 4: '壬癸' };
+  // 십이운성: 世궁 지반수를 천간으로 보고(양 순행, 음 역행) 長生 지지에서 시작
+  var STAGES = '生浴帶冠旺衰病死墓胞胎養';
+  var STAGE_START = { 1: '申', 6: '卯', 7: '寅', 2: '酉', 3: '亥', 8: '午', 9: '巳', 4: '子', 5: '寅', 10: '酉' };
+  function palaceSigns(r) {
+    var out = {}, p;
+    for (p = 1; p <= 9; p++) out[p] = { year: '', day: '', extra: [], stages: '', gyeokhyeong: false };
+    function byNumber(z) {
+      for (var q = 1; q <= 9; q++) if (r.palaces[q].earth === ZHI_HONG[z]) return out[q];
+      return null; // 이 명반 지반에 없는 수
+    }
+    [['year', r.pillars.year[1]], ['day', r.pillars.day[1]]].forEach(function (b) {
+      var key = Object.keys(SAMHAP).filter(function (k) { return k.indexOf(b[1]) >= 0; })[0], t = SAMHAP[key];
+      ['劫', '馬', '亡'].forEach(function (name, i) { var o = byNumber(t[i]); if (o) o[b[0]] += name; });
+      ['年', '華'].forEach(function (name, i) { out[ZHI_PALACE[t[3 + i]]][b[0]] += name; });
+    });
+    r.kongwang.palaces.forEach(function (q) { out[q].extra.push(r.kongwang.palaces.length === 1 ? '總空' : '空'); });
+    function extra(z, name) { var o = z && byNumber(z); if (o) o.extra.push(name); }
+    var night = '卯辰巳午未申'.indexOf(r.pillars.hour[1]) < 0 ? 1 : 0, dg = r.pillars.day[0];
+    extra(CHEONEUL[dg] && CHEONEUL[dg][night], '天乙');
+    extra(ILROK[dg], '日祿');
+    extra(CHEONMA[r.pillars.month[1]], '天馬');
+    var start = ZHI.indexOf(STAGE_START[r.shiNum]), dir = isYang(r.shiNum) ? 1 : -1;
+    STAGES.split('').forEach(function (s, i) { out[ZHI_PALACE[ZHI[(start + dir * i + 12) % 12]]].stages += s; });
+    for (p in GYEOKHYEONG) out[p].gyeokhyeong = GYEOKHYEONG[p].indexOf(r.palaces[p].heavenStem) >= 0;
+    return out;
+  }
+
   // ---------------------------------------------------------------- 삼형·삼살 (사주 지지 기준)
   var SANXING = [
     { name: '三刑', kind: '寅巳申 無恩之刑', set: '寅巳申' },
@@ -740,6 +778,11 @@
   }
 
   var RULE_NOTES = [
+    { ok: true, text: '9궁 신살: 歲(년지)·日(일지) 기준. 劫·馬·亡 은 해당 지지의 홍국수가 지반수로 있는 궁에, 年(년살)·華(화개) 는 그 지지 자리 궁에 표시 (수업자료 명반 네 장과 일치)' },
+    { ok: true, text: '日祿·天馬 는 해당 지지의 홍국수가 지반수로 있는 궁, 空 은 일주 공망 지지의 궁(두 지지가 한 궁이면 總空), 六儀擊刑 은 천반 기의 기준 (수업자료와 일치)' },
+    { ok: false, text: '天乙(천을귀인): 낮(卯~申시)과 밤을 나눠 한 곳만 표시. 庚일은 수업자료에 표시가 없어 비워 둠, 기준 확인 필요' },
+    { ok: true, text: '십이운성: 世궁 지반수를 천간으로 보고 양수는 순행, 음수는 역행 (수업자료 네 장과 1973 화면 일치. 1975 화면만 六을 양수처럼 순행)' },
+    { ok: false, text: '십이운성에서 世가 五·十(土)일 때: 五는 寅, 十은 酉에서 長生으로 가정' },
     { ok: true, text: '통기도에 올라가는 수: 동처(年·月·日·時 지지가 있는 궁)와 중궁의 천반·지반수만 (사용자 지정, 사례 두 개와 일치)' },
     { ok: true, text: '홍국수: 천간 합·지지 합을 9로 나눈 나머지를 중궁에, 천반은 낙서 역행·지반은 순행으로 1씩 더함' },
     { ok: true, text: '世궁 = 일지가 있는 궁, 육친은 世궁 지반수 기준 (官은 음양 다름, 鬼는 같음)' },
@@ -772,6 +815,7 @@
 
   function withSeongguk(result) {
     result.seongguk = { earth: seongguk(result, 'earth'), heaven: seongguk(result, 'heaven') };
+    result.signs = palaceSigns(result);
     return result;
   }
 

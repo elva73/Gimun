@@ -163,5 +163,33 @@ check('월령 득령은 旺·相뿐', () => {
   const win = { 木: '木火', 火: '火土', 土: '土金', 金: '金水', 水: '水木' };
   for (const k of Object.keys(win)) assert.strictEqual([...'木火土金水'].filter(e => '旺相'.includes(H.wangxiang(e, k))).sort().join(''), [...win[k]].sort().join(''), k);
 });
+// 1주차 수업자료 명반 네 장: 궁|歲 신살|日 신살|그 밖의 표시|십이운성
+[
+  [[2017, 3, 10, 14], '巽生歸庚沖辛天23||華|總空|胎養 離傷德辛輔乙直28|劫年|馬|六儀擊刑|胞 坤驚宜乙英己蛇21|馬|亡||死墓 震死體丙任庚地22||||生 兌休魂己芮丁陰26||年||病 艮開命戊蓬丙雀27|華|劫|日祿|浴帶 坎杜氣癸心戊陳20||||冠 乾景害丁柱癸合25||||旺衰 中|||天乙|'],
+  [[1966, 6, 25, 4], '巽驚體癸柱乙天28|||六儀擊刑|胎養 離死氣丁心辛地23|亡|馬||胞 坤生害庚蓬己武21||華||死墓 震傷歸己芮戊直20|劫年|||生 兌開命壬任癸虎25||||病 艮休魂辛英壬蛇24|||空天乙|浴帶 坎景德乙輔庚陰22||年|空|冠 乾杜宜戊沖丁合26|馬華|劫||旺衰 中||亡|天馬|'],
+  [[2014, 9, 4, 8], '巽杜害丙英辛蛇23|||天乙|死墓 離傷命癸芮丙直27||||病 坤驚體戊柱癸天25|||空|旺衰 震開宜辛輔壬陰24|馬年|馬年||胞 兌景氣己心戊地20|||空|冠 艮死德壬沖乙合28||||胎養 坎生魂乙任丁虎26|||天馬|生 乾休歸丁蓬己武21|亡華|亡華|日祿|浴帶 中|劫|劫||'],
+  [[1989, 10, 27, 8], '巽死歸癸心丙蛇27||華|六儀擊刑|胎養 離景德己蓬庚直22|劫年|馬||胞 坤休宜辛任戊天20|馬|亡||死墓 震生體壬柱乙陰28||||生 兌驚魂乙沖壬地24||年||病 艮開命戊芮辛合23|華|劫|空|浴帶 坎杜氣庚英己虎21|||空天馬|冠 乾傷害丙輔癸武25||||旺衰 中||||'],
+].forEach(([[y, m, d, h], chart]) => check('수업자료 명반 ' + y + ' 아홉 궁 글자', () => {
+  const r = H.compute({ gender: 'F', calendar: 'solar', y, m, d, h, mi: 0, today: { y: 2025, m: 9, d: 1 }, juMethod: 'zhirun' });
+  for (const want of chart.split(' ')) {
+    const p = P(want[0]), c = r.palaces[p], s = r.signs[p];
+    let yr = 0;
+    for (let q = 2020; q <= 2028; q++) if (H.smallLuckPalace(q - y + 1, r.smallLuck) === p) yr = q - 2000;
+    const main = p === 5 ? '' : c.hongDoor + H.TAIYI_SHORT[c.taiyi] + c.heavenStem + c.star + c.earthStem + (c.god === '直符' ? '直' : c.god.slice(-1)) + yr;
+    assert.strictEqual([want[0] + main, s.year, s.day, s.extra.join('') + (s.gyeokhyeong ? '六儀擊刑' : ''), s.stages].join('|'), want);
+  }
+}));
+// 다른 프로그램 화면의 신살 (1975 여, 2000 남): 歲·日 신살과 日祿·天馬 위치
+check('신살 1975·2000 화면', () => {
+  const at = (r, k) => Object.fromEntries(Object.keys(r.signs).filter(p => r.signs[p][k]).map(p => [p, r.signs[p][k]]));
+  assert.deepStrictEqual([at(a, 'year'), at(a, 'day')], [{ 1: '年', 2: '華', 3: '馬', 4: '亡', 5: '劫' }, { 4: '劫', 5: '亡', 7: '馬', 8: '華', 9: '年' }]);
+  assert.deepStrictEqual([at(c, 'year'), at(c, 'day')], [{ 4: '華', 6: '馬', 7: '年', 9: '亡' }, { 1: '年', 2: '劫華', 6: '亡' }]);
+  const has = (r, x) => Object.keys(r.signs).filter(p => r.signs[p].extra.includes(x)).join('');
+  assert.deepStrictEqual([has(a, '日祿'), has(a, '天馬'), has(c, '日祿'), has(c, '天馬')], ['8', '4', '5', '5']);
+});
+check('십이운성·六儀擊刑 1973 화면', () => {
+  const e = { 巽: '旺衰', 離: '冠', 坤: '浴帶', 震: '病', 兌: '生', 艮: '死墓', 坎: '胞', 乾: '胎養' };
+  for (const [n, v] of Object.entries(e)) { assert.strictEqual(b.signs[P(n)].stages, v, n); assert.strictEqual(b.signs[P(n)].gyeokhyeong, n === '艮', n); }
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
