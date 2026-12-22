@@ -124,5 +124,20 @@ check('통기도 동처 사례 2 (己酉 戊辰 辛酉 己亥)', () => {
   assert.deepStrictEqual([r.palaces[P('兌')].earth, r.palaces[P('兌')].liuqinEarth, r.palaces[5].earth, r.palaces[5].liuqinEarth], [8, '世', 1, '父']);
   assert.deepStrictEqual(H.tonggi(r, 'earth').visible, [P('巽'), P('中'), P('乾'), P('兌')].sort((x, y) => x - y));
 });
+// 참고 화면 C : 陽男 2000-02-11 08:36 (양둔, 남자)
+const c = H.compute({ gender: 'M', calendar: 'solar', y: 2000, m: 2, d: 11, h: 8, mi: 36, today, juMethod: 'zhirun' });
+check('C 국·대운수·중궁 격국', () => assert.deepStrictEqual([c.ju.term, c.ju.yuan, c.ju.yang, c.ju.num, c.daeun.su, c.daeun.list[0].gz, c.geju.name], ['立春', '中元', true, 5, 8, '己卯', '沖局']));
+check('C 9궁 (구성 팔신 연국문 태을 생기 홍국문)', () => {
+  const e = { 巽: '輔九地景咸池遊魂休', 離: '英九天死軒轅天宜生', 坤: '芮直符驚天符福德死', 震: '沖朱雀杜靑龍絶命景', 兌: '柱騰蛇開太乙歸魂開', 艮: '任勾陳傷攝提絶體驚', 坎: '蓬六合生招搖禍害傷', 乾: '心太陰休天乙生氣杜', 中: '太陰' };
+  for (const [n, v] of Object.entries(e)) { const p = c.palaces[P(n)]; assert.strictEqual(p.star + p.god + p.door + p.taieul + p.taiyi + p.hongDoor, v, n); }
+});
+check('C 궁별 대운 (남자)', () => {
+  const e = { 巽: [60, 60, 38, 38], 離: [70, 75, 13, 18], 坤: [63, 65, 27, 35], 震: [61, 62, 36, 37], 中: [55, 59, 39, 45], 兌: [83, 90, 4, 7], 艮: [76, 82, 8, 12], 坎: [66, 69, 19, 26], 乾: [46, 54, 1, 3] };
+  for (const [n, v] of Object.entries(e)) { const p = c.palaces[P(n)]; assert.deepStrictEqual([p.luckHeaven.from, p.luckHeaven.to, p.luckEarth.from, p.luckEarth.to], v, n); }
+});
+check('C 소운 (남자)', () => {
+  const e = { 巽: [2, 11, 20, 29, 38, 53, 62, 71, 80], 離: [7, 16, 25, 34, 43, 49, 58, 67, 76], 震: [1, 10, 19, 28, 37, 52, 61, 70, 79], 中: [3, 12, 21, 30, 39, 45, 54, 63, 72], 兌: [5, 14, 23, 32, 41, 47, 56, 65, 74], 艮: [6, 15, 24, 33, 42, 48, 57, 66, 75], 坎: [8, 17, 26, 35, 44, 50, 59, 68, 77], 乾: [4, 13, 22, 31, 40, 46, 55, 64, 73] };
+  for (const [n, v] of Object.entries(e)) assert.deepStrictEqual(c.palaces[P(n)].smallAges.slice(0, 9), v, n);
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);

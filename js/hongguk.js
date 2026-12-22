@@ -307,25 +307,15 @@
     return 0;
   }
 
-  // 소운(나이별 궁): 참고 화면 두 개에서 역산한 규칙 (확인 필요)
-  // 시작궁: 지반수 1 인 궁(없으면 지반 10 인 궁). 양둔 순행, 음둔 역행.
-  // 1~9세 한 바퀴, 10~15세는 離궁과 그 앞 두 궁을 건너뛴 6궁, 16세부터 다시 9궁씩. 70~75세도 6궁.
-  function smallLuckOrder(earthNums, yang) {
-    var start = 0;
-    for (var p = 1; p <= 9; p++) if (earthNums[p] === 1) start = p;
-    if (!start) for (p = 1; p <= 9; p++) if (earthNums[p] === 10) start = p;
-    var cycle = [];
-    for (var i = 0; i < 9; i++) cycle.push(stepLoShu(start, i, yang));
-    var li = cycle.indexOf(9);
-    var skip = [cycle[li], cycle[(li + 8) % 9], cycle[(li + 7) % 9]];
-    var six = cycle.filter(function (q) { return skip.indexOf(q) < 0; });
-    return { start: start, cycle: cycle, six: six };
+  // 소운(나이별 궁): 그 나이가 되는 해의 간지로 정함.
+  // 국수 궁이 甲子년 자리이고, 거기서 60갑자 순서대로 양둔 순행·음둔 역행으로 한 해에 한 궁씩 감.
+  // 60년이 지나 다시 甲子년이 되면 국수 궁으로 돌아옴 (그래서 그 해에 세 궁을 건너뜀).
+  function smallLuckOrder(juNum, yang, birthYear) {
+    return { start: juNum, yang: yang, birthYear: birthYear };
   }
   function smallLuckPalace(age, sl) {
-    if (age <= 9) return sl.cycle[age - 1];
-    var k = (age - 10) % 60;
-    if (k < 6) return sl.six[k];
-    return sl.cycle[(k - 6) % 9];
+    var cyc = ((sl.birthYear + age - 1 - 1984) % 60 + 60) % 60; // 1984 = 甲子년
+    return stepLoShu(sl.start, cyc, sl.yang);
   }
 
   // ---------------------------------------------------------------- 월령 강약
@@ -435,7 +425,7 @@
     var missE = missingNumber(earth), missH = missingNumber(heaven);
     var luckEarth = palaceLuck(earth, missE, shi, true, 1);
     var luckHeaven = palaceLuck(heaven, missH, shi, false, 46);
-    var sl = smallLuckOrder(earth, yang);
+    var sl = smallLuckOrder(juNum, yang, y);
 
     // 나이
     var today = input.today;
@@ -658,6 +648,7 @@
     if (e === 5 && { 2: 1, 3: 1, 7: 1, 8: 1 }[h]) {
       return { name: { 2: '沖局', 3: '戰局', 7: '元局', 8: '沖局' }[h], detail: '中宮 地盤 5 예외', star: true };
     }
+    if (h === 5 && e === 7) return { name: '沖局', detail: '天盤 5 · 地盤 7' }; // 2000-02-11 참고 화면의 相沖局
     if (pairIn(GEJU_XING, h, e)) return { name: '刑局', detail: '刑' };
     if (pairIn(GEJU_YUAN, h, e)) return { name: '元局', detail: '元' };
     if (isChong(h, e)) return { name: '沖局', detail: '冲' };
@@ -743,11 +734,11 @@
     { ok: true, text: '국: 置閏법, 부두일 지지로 상·중·하원' },
     { ok: true, text: '생기·천의·절체…: 중궁 지반수 궁의 괘에서 一上 二中 三下 변효' },
     { ok: false, text: '생기 기준이 중궁 지반수 5일 때: 巽궁으로 가정' },
-    { ok: false, text: '소운 순서: 지반수 1 궁부터 양둔 순행·음둔 역행, 10~15세·70~75세는 6궁 (참고 화면 두 개와만 맞춰 봄)' },
-    { ok: false, text: '남자 명조의 대운·소운 방향 (참고 화면이 모두 여자)' },
-    { ok: true, text: '홍국 팔문: 甲子일 艮궁에서 사흘에 한 궁씩 艮兌巽離坎乾震坤 길로 옮긴 자리에 生門, 같은 길로 傷杜景死驚開休. 양둔 순행·음둔 역행 (참고 화면 두 개의 여덟 궁과 모두 일치)' },
-    { ok: true, text: '태을구성 음둔: 太乙이 甲子일 坤궁에서 하루 한 궁씩 역행 (참고 화면 하나의 아홉 궁과 일치)' },
-    { ok: false, text: '태을구성 양둔: 太乙이 甲子일 艮궁에서 순행하는 것으로 봄 (양둔 참고 화면에는 태을구성이 없어 맞춰 보지 못함)' },
+    { ok: true, text: '소운: 국수 궁을 甲子년 자리로 두고 그 해 간지까지 양둔 순행·음둔 역행 (참고 화면 세 개와 일치)' },
+    { ok: true, text: '남자 명조도 궁별 대운은 지반 순행·천반 역행, 소운도 여자와 같은 규칙 (2000-02-11 남자 화면과 일치)' },
+    { ok: false, text: '중궁 천반 5·지반 7 은 참고 화면대로 沖局. 5국 분류표의 다른 예외 조합이 더 있는지 확인 필요' },
+    { ok: true, text: '홍국 팔문: 甲子일 艮궁에서 사흘에 한 궁씩 艮兌巽離坎乾震坤 길로 옮긴 자리에 生門, 같은 길로 傷杜景死驚開休. 양둔 순행·음둔 역행 (참고 화면 세 개의 여덟 궁과 모두 일치)' },
+    { ok: true, text: '태을구성: 太乙이 甲子일에 양둔은 艮궁, 음둔은 坤궁에서 시작해 하루 한 궁씩 순행/역행 (양둔·음둔 참고 화면과 모두 일치)' },
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
