@@ -264,6 +264,27 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- 홍국 팔문 · 태을구성 (일진 기준)
+  // 홍국 팔문: 甲子일 艮궁에서 시작해 사흘에 한 궁씩 옮긴 자리에 生門을 놓고,
+  // 같은 길(艮兌巽離坎乾震坤)을 따라 生傷杜景死驚開休 를 붙임. 양둔 순행, 음둔 역행.
+  var HONG_DOOR_PATH = [8, 7, 4, 9, 1, 6, 3, 2];
+  var HONG_DOORS = '生傷杜景死驚開休';
+  function hongDoors(dayCyc, yang) {
+    var dir = yang ? 1 : -1, first = Math.floor(dayCyc / 3), out = {};
+    for (var i = 0; i < 8; i++) {
+      out[HONG_DOOR_PATH[(((first + i) * dir) % 8 + 8) % 8]] = HONG_DOORS[i];
+    }
+    return out;
+  }
+  // 태을구성: 太乙이 甲子일에 양둔은 艮, 음둔은 坤에서 시작해 하루에 한 궁씩 낙서 순행/역행.
+  // 나머지 별도 같은 방향으로 이어 붙임 (중궁 포함 아홉 궁).
+  var TAIEUL_STARS = ['太乙', '攝提', '軒轅', '招搖', '天符', '靑龍', '咸池', '太陰', '天乙'];
+  function taieulStars(dayCyc, yang) {
+    var out = {};
+    TAIEUL_STARS.forEach(function (s, i) { out[stepLoShu(yang ? 8 : 2, dayCyc + i, yang)] = s; });
+    return out;
+  }
+
   // ---------------------------------------------------------------- 홍국 대운 / 소운
   // 대운(궁별): 世궁에서 시작. 1~45세는 지반수 만큼 낙서 순행, 46~90세는 천반수 만큼 낙서 역행.
   // 수가 10 인 궁은 빠진 수(9궁에 없는 수)로 계산해서 합이 45 가 되게 함.
@@ -286,32 +307,32 @@
     return 0;
   }
 
-  // 소운(나이별 궁): 참고 화면 두 개에서 역산한 규칙 (확인 필요)
-  // 시작궁: 지반수 1 인 궁(없으면 지반 10 인 궁). 양둔 순행, 음둔 역행.
-  // 1~9세 한 바퀴, 10~15세는 離궁과 그 앞 두 궁을 건너뛴 6궁, 16세부터 다시 9궁씩. 70~75세도 6궁.
-  function smallLuckOrder(earthNums, yang) {
-    var start = 0;
-    for (var p = 1; p <= 9; p++) if (earthNums[p] === 1) start = p;
-    if (!start) for (p = 1; p <= 9; p++) if (earthNums[p] === 10) start = p;
-    var cycle = [];
-    for (var i = 0; i < 9; i++) cycle.push(stepLoShu(start, i, yang));
-    var li = cycle.indexOf(9);
-    var skip = [cycle[li], cycle[(li + 8) % 9], cycle[(li + 7) % 9]];
-    var six = cycle.filter(function (q) { return skip.indexOf(q) < 0; });
-    return { start: start, cycle: cycle, six: six };
+  // 소운(나이별 궁): 그 나이가 되는 해의 간지로 정함.
+  // 국수 궁이 甲子년 자리이고, 거기서 60갑자 순서대로 양둔 순행·음둔 역행으로 한 해에 한 궁씩 감.
+  // 60년이 지나 다시 甲子년이 되면 국수 궁으로 돌아옴 (그래서 그 해에 세 궁을 건너뜀).
+  function smallLuckOrder(juNum, yang, birthYear) {
+    return { start: juNum, yang: yang, birthYear: birthYear };
   }
   function smallLuckPalace(age, sl) {
-    if (age <= 9) return sl.cycle[age - 1];
-    var k = (age - 10) % 60;
-    if (k < 6) return sl.six[k];
-    return sl.cycle[(k - 6) % 9];
+    var cyc = ((sl.birthYear + age - 1 - 1984) % 60 + 60) % 60; // 1984 = 甲子년
+    return stepLoShu(sl.start, cyc, sl.yang);
   }
 
   // ---------------------------------------------------------------- 월령 강약
-  // 생월 지지의 계절로 오행의 旺相休囚死
-  var SEASON = { '寅': '木', '卯': '木', '巳': '火', '午': '火', '申': '金', '酉': '金', '亥': '水', '子': '水', '辰': '土', '戌': '土', '丑': '土', '未': '土' };
-  function wangxiang(elem, monthZhi) {
-    var s = SEASON[monthZhi];
+  // 월령: 立春부터 木, 立夏부터 火, 立秋부터 金, 立冬부터 水. 각 계절의 마지막 18일(다음 절입일 전)은 환절기 土 (사용자가 준 표)
+  var SEASON_START = { '立春': '木', '立夏': '火', '立秋': '金', '立冬': '水' };
+  var EARTH_DAYS = 18;
+  function monthSeason(utcMs, dayNo, year) {
+    var terms = solarTerms(year - 1, year + 1), cur = null;
+    for (var i = 0; i < terms.length; i++) {
+      if (!SEASON_START[terms[i].name]) continue;
+      if (terms[i].utc <= utcMs) cur = SEASON_START[terms[i].name];
+      else return dayNo >= terms[i].dayNo - EARTH_DAYS ? '土' : cur;
+    }
+    return cur;
+  }
+  // 월령 오행 s 에 대한 오행의 旺相休囚死
+  function wangxiang(elem, s) {
     if (elem === s) return '旺';
     if (generates(s, elem)) return '相';
     if (generates(elem, s)) return '休';
@@ -404,6 +425,8 @@
     var juNum = JU_TABLE[juInfo.term][yuan];
     var yj = yanju(juNum, yang, hourGz);
 
+    var hd = hongDoors(dc, yang), ts = taieulStars(dc, yang);
+
     // 생기 (중궁 지반수의 낙서궁 괘에서 변효)
     var taiyiBase = ec2 === 5 ? 4 : ec2; // 5 는 巽으로 봄 (확인 필요)
     var ty = taiyi(taiyiBase);
@@ -412,7 +435,7 @@
     var missE = missingNumber(earth), missH = missingNumber(heaven);
     var luckEarth = palaceLuck(earth, missE, shi, true, 1);
     var luckHeaven = palaceLuck(heaven, missH, shi, false, 46);
-    var sl = smallLuckOrder(earth, yang);
+    var sl = smallLuckOrder(juNum, yang, y);
 
     // 나이
     var today = input.today;
@@ -438,6 +461,7 @@
         liuqinEarth: p === shi ? '世' : liuqin(shiNum, earth[p]),
         heavenStem: p === 5 ? '' : yj.heaven[p], earthStem: yj.earth[p],
         star: p === 5 ? '' : yj.star[p], god: p === 5 ? '' : yj.gods[p], door: p === 5 ? '' : yj.doors[p],
+        hongDoor: p === 5 ? '' : hd[p], taieul: ts[p],
         taiyi: p === 5 ? '' : ty[p],
         luckEarth: luckEarth.filter(function (l) { return l.palace === p; })[0],
         luckHeaven: luckHeaven.filter(function (l) { return l.palace === p; })[0],
@@ -471,6 +495,7 @@
       age: { korean: koreanAge, fullYears: Math.floor(months / 12), fullMonths: ((months % 12) + 12) % 12 },
       daeun: { su: du.su, forward: forward, list: daeun, days: du.days, jie: du.jie },
       monthZhi: monthGz[1],
+      season: monthSeason(utcMs, dayNumber(y, m, d), y),
       kongwang: kongwang(dayGz),
       geju: geju(hc, ec2),
       shinsal: shinsal(pillars)
@@ -516,7 +541,7 @@
     var strength = {};
     SECTORS.forEach(function (s, i) {
       var e = GEN_ORDER[(genIdx(elemOf(shiNum)) + i) % 5];
-      var wx = wangxiang(e, result.monthZhi);
+      var wx = wangxiang(e, result.season);
       var score = sectors[s].length + ({ '旺': 1, '相': 0.5, '休': 0, '囚': -0.5, '死': -0.5 })[wx];
       strength[s] = { elem: e, count: sectors[s].length, wangxiang: wx, score: score, label: score >= 2.5 ? '强' : (score >= 1.5 ? '平' : '弱') };
     });
@@ -537,18 +562,18 @@
         if (isChong(a, b)) chong.push({ a: { palace: pa, num: a }, b: { palace: pb, num: b }, rel: '冲' });
       });
     });
-    // 수마다 강약(득기) OXO — 사용자 확인값(2000 三·一 OXO / 2015-09-27 四·九 OOO, 一 XXO, 二 XXX, 三 OXX)에 맞춤
+    // 수마다 강약(득기) OXO — 사용자 확인값(2000 三 OXO / 2015-09-27 四·九 OOO, 一 XXO, 二 XXX, 三 OXX)에 맞춤
     //  ① 본궁: 같은 궁 짝 수가 같은 오행(겸왕)이거나 나를 생하면 O, 또는 궁 자리 지지의 오행이 나를 생하거나 같으면 O
     //  ② 중궁: 중궁 土가 나를 생하거나 같으면(金·土) O, 설기·극이면 X
-    //  ③ 월령: 旺·相·休(내가 월령을 생함)면 O, 囚·死면 X
+    //  ③ 월령: 월령이 나와 같거나 나를 생하면(旺·相) O, 설기·극이면 X
     function helps(giver, me) { return !isChong(giver, me) && (elemOf(giver) === elemOf(me) || generates(elemOf(giver), elemOf(me))); }
     function helpsElem(ge, me) { return ge === elemOf(me) || generates(ge, elemOf(me)); }
     function markOf(n, q, b2) {
       var partner = result.palaces[q][b2 === 'heaven' ? 'earth' : 'heaven'];
       var m1 = helps(partner, n) || PALACE_ZHI_ELEMS[q].some(function (ze) { return helpsElem(ze, n); });
       var m2 = helpsElem('土', n);
-      var wx = wangxiang(elemOf(n), result.monthZhi);
-      return { marks: [m1, m2, wx !== '囚' && wx !== '死'], why: { partner: partner, wangxiang: wx } };
+      var wx = wangxiang(elemOf(n), result.season);
+      return { marks: [m1, m2, wx === '旺' || wx === '相'], why: { partner: partner, wangxiang: wx } };
     }
     var marks = {}, markWhy = {};
     vis.forEach(function (q) {
@@ -635,6 +660,7 @@
     if (e === 5 && { 2: 1, 3: 1, 7: 1, 8: 1 }[h]) {
       return { name: { 2: '沖局', 3: '戰局', 7: '元局', 8: '沖局' }[h], detail: '中宮 地盤 5 예외', star: true };
     }
+    if (h === 5 && e === 7) return { name: '沖局', detail: '天盤 5 · 地盤 7' }; // 2000-02-11 참고 화면의 相沖局
     if (pairIn(GEJU_XING, h, e)) return { name: '刑局', detail: '刑' };
     if (pairIn(GEJU_YUAN, h, e)) return { name: '元局', detail: '元' };
     if (isChong(h, e)) return { name: '沖局', detail: '冲' };
@@ -720,13 +746,16 @@
     { ok: true, text: '국: 置閏법, 부두일 지지로 상·중·하원' },
     { ok: true, text: '생기·천의·절체…: 중궁 지반수 궁의 괘에서 一上 二中 三下 변효' },
     { ok: false, text: '생기 기준이 중궁 지반수 5일 때: 巽궁으로 가정' },
-    { ok: false, text: '소운 순서: 지반수 1 궁부터 양둔 순행·음둔 역행, 10~15세·70~75세는 6궁 (참고 화면 두 개와만 맞춰 봄)' },
-    { ok: false, text: '남자 명조의 대운·소운 방향 (참고 화면이 모두 여자)' },
-    { ok: false, text: '홍국 팔문 붙이는 법 (지금은 연국 시가팔문을 표시)' },
+    { ok: true, text: '소운: 국수 궁을 甲子년 자리로 두고 그 해 간지까지 양둔 순행·음둔 역행 (참고 화면 세 개와 일치)' },
+    { ok: true, text: '남자 명조도 궁별 대운은 지반 순행·천반 역행, 소운도 여자와 같은 규칙 (2000-02-11 남자 화면과 일치)' },
+    { ok: false, text: '중궁 천반 5·지반 7 은 참고 화면대로 沖局. 5국 분류표의 다른 예외 조합이 더 있는지 확인 필요' },
+    { ok: true, text: '홍국 팔문: 甲子일 艮궁에서 사흘에 한 궁씩 艮兌巽離坎乾震坤 길로 옮긴 자리에 生門, 같은 길로 傷杜景死驚開休. 양둔 순행·음둔 역행 (참고 화면 세 개의 여덟 궁과 모두 일치)' },
+    { ok: true, text: '태을구성: 太乙이 甲子일에 양둔은 艮궁, 음둔은 坤궁에서 시작해 하루 한 궁씩 순행/역행 (양둔·음둔 참고 화면과 모두 일치)' },
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
-    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁(같은 궁 짝 수, 또는 궁 자리 지지)의 생·비화 ②중궁 土의 생·비화(金·土만 O) ③월령 旺·相·休. 셋 다 O 면 OOO (사용자 확인값 기준)' },
+    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁(같은 궁 짝 수, 또는 궁 자리 지지)의 생·비화 ②중궁 土의 생·비화(金·土만 O) ③월령이 나와 같거나 나를 생함(旺·相). 셋 다 O 면 OOO (사용자 확인값 기준)' },
+    { ok: true, text: '월령: 立春 木, 立夏 火, 立秋 金, 立冬 水. 다음 절입일 전 18일은 환절기 土 (사용자가 준 표)' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
     { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
     { ok: true, text: '중궁 격국 5국 분류표: 刑 1·4 2·3 5·5 5·10 6·9 7·8 / 元 1·6 2·5 3·4 7·10 8·9 / 沖 9·3 4·8 6·2 1·7 과 1·1 4·4 6·6 7·7 9·9 / 그 밖의 상생·같은 오행 和, 상극 戰. 지반 5 예외 2·8 沖*, 3 戰*, 7 元* (참고 화면 두 개와 일치)' },
