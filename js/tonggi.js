@@ -21,6 +21,11 @@
     return { x: C + r * Math.cos(a), y: C + r * Math.sin(a) };
   }
   function sectorAngle(i) { return -90 + 72 * i; }
+  // 묶음 색: 홍국수 三刑 빨강, 三殺 주황 / 지지 刑 하늘, 三殺 노랑
+  function groupColor(g) {
+    if (g.numBased) return g.name === '三殺' ? '#fb923c' : '#f472b6';
+    return g.name === '三殺' ? '#facc15' : '#38bdf8';
+  }
 
   // 한 띠 안에서 숫자 자리: 칸 안에 고르게, 넷 이상이면 두 줄
   function layoutBand(sectors, rin, rout, gap) {
@@ -110,22 +115,24 @@
       });
     });
 
-    var groupLayer = el('g', {}, svg), sideLayer = el('g', {}, svg), mainLayer = el('g', {}, svg), badgeLayer = el('g', {}, svg);
+    var groupLayer = el('g', {}, svg), sideLayer = el('g', {}, svg), mainLayer = el('g', {}, svg), ringLayer = el('g', {}, svg), badgeLayer = el('g', {}, svg);
 
     bands.forEach(function (b) {
       var pos = positions[b];
 
       // 삼형·삼살 묶음: 해당 수를 둘러싼 띠
-      (both ? [] : (result.shinsal.groups || [])).forEach(function (g) {
+      // 묶음: 가는 점선으로 잇고, 각 수 둘레에 색 고리 (묶음마다 고리 크기를 달리함)
+      data[b].numGroups.concat(both ? [] : (result.shinsal.groups || [])).forEach(function (g, gi) {
         var pts = g.palaces.map(function (p) { return pos[p]; }).filter(Boolean);
         if (!pts.length) return;
-        var col = g.name === '三殺' ? '#f59e0b' : '#38bdf8';
-        if (pts.length === 1) {
-          el('circle', { cx: pts[0].x, cy: pts[0].y, r: BADGE + 6, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-dasharray': '4 3' }, groupLayer);
-        } else {
+        var col = groupColor(g);
+        if (pts.length > 1) {
           var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + q.x + ',' + q.y; }).join(' ') + (pts.length > 2 ? ' Z' : '');
-          el('path', { d: d, fill: pts.length > 2 ? col : 'none', 'fill-opacity': 0.1, stroke: col, 'stroke-width': BADGE * 2 + 12, 'stroke-opacity': 0.13, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, groupLayer);
+          el('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 1.2, 'stroke-dasharray': '2 5', opacity: 0.7 }, groupLayer);
         }
+        pts.forEach(function (q) {
+          el('circle', { cx: q.x, cy: q.y, r: BADGE + 3 + gi * 3, fill: 'none', stroke: col, 'stroke-width': 2 }, ringLayer);
+        });
       });
 
       // 흐린 관계선 (선택)
@@ -167,9 +174,17 @@
     });
 
     // 삼형·삼살 이름표 (왼쪽 위 모서리)
-    (both ? [] : (result.shinsal.groups || [])).forEach(function (g, i) {
-      var col = g.name === '三殺' ? '#f59e0b' : '#38bdf8';
-      el('text', { x: 6, y: 16 + i * 16, 'font-size': 12, fill: col }, svg, '▬ ' + g.name + ' ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮');
+    var labels = [];
+    bands.forEach(function (b) {
+      data[b].numGroups.forEach(function (g) {
+        labels.push({ g: g, text: g.name + ' ' + g.nums.map(function (n) { return H.HANNUM[n]; }).join('') + ' (' + (b === 'earth' ? '地' : '天') + ')' });
+      });
+    });
+    if (!both) (result.shinsal.groups || []).forEach(function (g) {
+      labels.push({ g: g, text: g.name + ' ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮 (지지)' });
+    });
+    labels.forEach(function (l, i) {
+      el('text', { x: 6, y: 16 + i * 16, 'font-size': 12, fill: groupColor(l.g) }, svg, '▬ ' + l.text);
     });
     return data;
   }

@@ -199,8 +199,14 @@
         fl += ' <small class="end-' + f.end + '">· ' + END[f.end] + '</small></div>';
       });
     });
-    var sg = r.shinsal.groups;
-    fl += '<div><b>三刑 · 三殺</b></div>' + (sg.length ? sg.map(function (g) {
+    var sg = r.shinsal.groups, ng = [];
+    bands.forEach(function (b) {
+      data[b].numGroups.forEach(function (g) {
+        ng.push('<div>' + g.name + ' ' + g.nums.map(function (n) { return H.HANNUM[n]; }).join('') + ' : ' + (b === 'earth' ? '地盤' : '天盤') + ' ' + g.palaces.map(function (p) { return H.PALACE[p] + H.HANNUM[r.palaces[p][b]]; }).join(' ') + '</div>');
+      });
+    });
+    fl += '<div><b>三刑 · 三殺 (홍국수)</b></div>' + (ng.join('') || '<div><small>없음</small></div>');
+    fl += '<div><b>三刑 · 三殺 (사주 지지)</b></div>' + (sg.length ? sg.map(function (g) {
       return '<div>' + g.name + ' : ' + g.members.map(function (m) { return m.k + '支 ' + m.z; }).join(', ') + ' <small>(' + g.detail + ' · ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮)</small></div>';
     }).join('') : '<div><small>없음</small></div>');
     fl += '</div>';

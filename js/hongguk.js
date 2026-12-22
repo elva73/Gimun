@@ -485,6 +485,7 @@
   // ---------------------------------------------------------------- 통기도 데이터
   // band: 'earth' (지반, 1~45세) | 'heaven' (천반, 46~90세)
   var SECTORS = ['世', '孫', '財', '官', '父'];
+  var NUM_GROUPS = [{ name: '三刑', nums: [2, 3, 9] }, { name: '三殺', nums: [5, 7, 9] }];
   var PALACE_ELEM = { 1: '水', 2: '土', 3: '木', 4: '木', 5: '土', 6: '金', 7: '金', 8: '土', 9: '火' };
   function tonggi(result, band) {
     var shiNum = result.shiNum;
@@ -530,7 +531,14 @@
       }
       marks[q] = [wx === '旺' || wx === '相', pe === e || generates(pe, e), help];
     }
-    return { sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, flows: flows(result, band, sectors, strength) };
+    // 홍국수 묶음: 세 수가 이 반에 모두 있으면 묶음 (三刑 二三九, 三殺 五七九)
+    var numGroups = NUM_GROUPS.map(function (g) {
+      var palaces = [];
+      for (var q2 = 1; q2 <= 9; q2++) if (g.nums.indexOf(result.palaces[q2][band]) >= 0) palaces.push(q2);
+      var all = g.nums.every(function (n) { return palaces.some(function (q3) { return result.palaces[q3][band] === n; }); });
+      return { name: g.name, nums: g.nums, palaces: palaces, numBased: true, complete: all };
+    }).filter(function (g) { return g.complete; });
+    return { sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, numGroups: numGroups, flows: flows(result, band, sectors, strength) };
   }
 
   // 통기 흐름: 모든 수는 한 곳으로만 갑니다 (사용자 지정).
@@ -629,6 +637,7 @@
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '冲의 기준 (지금은 生·剋 방향 안에서 마주보는 궁), 같은 순위일 때 강한 곳 판단 (지금은 개수 + 월령)' },
     { ok: false, text: '숫자 옆 강약 OOO: ①월령이 旺·相 ②궁(坎水 坤土 震木 巽木 中土 乾金 兌金 艮土 離火)이 생하거나 같은 오행 ③같은 반에 생해 주거나 같은 오행 수가 있음 (기준 확인 필요)' },
+    { ok: true, text: '홍국수 묶음: 三刑 二三九, 三殺 五七九 가 한 반에 모두 있으면 통기도에서 묶음 (사용자 지정)' },
     { ok: false, text: '삼형·삼살 기준: 지금은 사주 네 지지로 찾고, 그 지지가 있는 궁의 수를 통기도에서 묶음 (삼살은 연지 기준)' }
   ];
 
