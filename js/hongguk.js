@@ -536,39 +536,27 @@
         if (isChong(a, b)) chong.push({ a: { palace: pa, num: a }, b: { palace: pb, num: b }, rel: '冲' });
       });
     });
-    // 수마다 강약 OXO
-    //  ① 월령: 월지 계절이 그 수의 오행과 같거나 생하면(旺·相) O
-    //  ② 천지반: 같은 궁의 짝 수가 같은 오행(겸왕)이거나 그 수를 생하면 O, 극·충·설기면 X
-    //  ③ 지원: 같은 반에 올라간 다른 수가 그 수를 생해 주고, 충을 맞지 않고, 공망이 아니면 O
-    var other = band === 'earth' ? 'heaven' : 'earth';
+    // 수마다 강약(득기) OXO — 사용자 기준, 표시 순서도 이 순서
+    //  ① 본궁: 천반수는 그 궁 지반수, 지반수는 그 궁의 오행이 나를 생하거나 같은 오행이면 O (극·설기면 X)
+    //  ② 중궁: 같은 반 중궁수가 나를 생하거나 같은 오행이면 O, 극·충·설기면 X. 중궁 자신은 다른 반 중궁수와 비교
+    //  ③ 월령: 월지 계절이 나와 같은 오행이거나 나를 생하면(旺·相) O
+    function helps(giver, me) { return !isChong(giver, me) && (elemOf(giver) === elemOf(me) || generates(elemOf(giver), elemOf(me))); }
+    function helpsElem(ge, me) { return ge === elemOf(me) || generates(ge, elemOf(me)); }
+    function markOf(n, q, b2) {
+      var m1 = b2 === 'heaven' ? helps(result.palaces[q].earth, n) : helpsElem(PALACE_ELEM[q], n);
+      var center = q === 5 ? result.palaces[5][b2 === 'heaven' ? 'earth' : 'heaven'] : result.palaces[5][b2];
+      var m2 = helps(center, n);
+      var wx = wangxiang(elemOf(n), result.monthZhi);
+      return { marks: [m1, m2, wx === '旺' || wx === '相'], why: { center: center, wangxiang: wx } };
+    }
     var marks = {}, markWhy = {};
     vis.forEach(function (q) {
-      var n = result.palaces[q][band], e = elemOf(n);
-      var wx = wangxiang(e, result.monthZhi);
-      var partner = result.palaces[q][other], pe = elemOf(partner);
-      var m2 = !isChong(n, partner) && (pe === e || generates(pe, e));
-      var gen = false, hit = false;
-      vis.forEach(function (r2) {
-        if (r2 === q) return;
-        var x = result.palaces[r2][band];
-        if (generates(elemOf(x), e)) gen = true;
-        if (isChong(x, n)) hit = true;
-      });
-      var kong = result.kongwang.palaces.indexOf(q) >= 0;
-      marks[q] = [wx === '旺' || wx === '相', m2, gen && !hit && !kong];
-      markWhy[q] = { wangxiang: wx, partner: partner, gen: gen, chong: hit, kong: kong, jianwang: pe === e };
+      var m = markOf(result.palaces[q][band], q, band);
+      marks[q] = m.marks;
+      markWhy[q] = m.why;
     });
-    if (withSelf) {
-      var gen2 = false, hit2 = false;
-      vis.forEach(function (r3) {
-        var x3 = result.palaces[r3][band];
-        if (generates(elemOf(x3), elemOf(shiNum))) gen2 = true;
-        if (isChong(x3, shiNum)) hit2 = true;
-      });
-      var pt = result.palaces[result.shi].heaven, wx2 = wangxiang(elemOf(shiNum), result.monthZhi);
-      var kong2 = result.kongwang.palaces.indexOf(result.shi) >= 0;
-      marks[SELF] = [wx2 === '旺' || wx2 === '相', !isChong(shiNum, pt) && (elemOf(pt) === elemOf(shiNum) || generates(elemOf(pt), elemOf(shiNum))), gen2 && !hit2 && !kong2];
-    }
+    // 천반만 볼 때 넣은 我(지반수)는 지반수로 판단
+    if (withSelf) marks[SELF] = markOf(shiNum, result.shi, 'earth').marks;
     // 칸별 강약을 OXO 합계로 다시 매김 (흐름에서 같은 순위일 때 씀)
     SECTORS.forEach(function (s2) {
       var sc = 0;
@@ -737,7 +725,7 @@
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
-    { ok: true, text: '숫자 옆 강약 OXO: ①월령 旺·相 ②같은 궁 천지반 겸왕이거나 생을 받음 (극·충·설기면 X) ③같은 반 동처 수의 생을 받고 충·공망 없음 (사용자가 준 원리 기준)' },
+    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁(천반수는 그 궁 지반수, 지반수는 궁 오행)의 생·비화 ②같은 반 중궁수의 생·비화(극·충이면 X) ③월령 旺·相. 셋 다 O 면 OOO (사용자 지정)' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
     { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
     { ok: true, text: '중궁 격국 5국 분류표: 刑 1·4 2·3 5·5 5·10 6·9 7·8 / 元 1·6 2·5 3·4 7·10 8·9 / 沖 9·3 4·8 6·2 1·7 과 1·1 4·4 6·6 7·7 9·9 / 그 밖의 상생·같은 오행 和, 상극 戰. 지반 5 예외 2·8 沖*, 3 戰*, 7 元* (참고 화면 두 개와 일치)' },
