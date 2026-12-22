@@ -319,19 +319,19 @@
   }
 
   // ---------------------------------------------------------------- 월령 강약
-  // 월령: 立春부터 木, 立夏부터 火, 立秋부터 金, 立冬부터 水. 각 계절의 마지막 18일(다음 절입일 전)은 환절기 土 (사용자가 준 표)
-  var SEASON_START = { '立春': '木', '立夏': '火', '立秋': '金', '立冬': '水' };
-  var EARTH_DAYS = 18;
-  function monthSeason(utcMs, dayNo, year) {
-    var terms = solarTerms(year - 1, year + 1), cur = null;
-    for (var i = 0; i < terms.length; i++) {
-      if (!SEASON_START[terms[i].name]) continue;
-      if (terms[i].utc <= utcMs) cur = SEASON_START[terms[i].name];
-      else return dayNo >= terms[i].dayNo - EARTH_DAYS ? '土' : cur;
-    }
-    return cur;
+  // 월령 (사용자가 준 월령표): 立春 木, 立夏 火, 立秋 金, 立冬 水 월령이고,
+  // 다음 四立 전 18일은 土 월령 (환절기: 4/17~5/4, 7/20~8/6, 10/20~11/6, 1/17~2/3 무렵)
+  var LI_ELEM = { '立春': '木', '立夏': '火', '立秋': '金', '立冬': '水' };
+  function wolryeong(dayNo, year) {
+    var cur = null, next = null;
+    solarTerms(year - 1, year + 1).forEach(function (t) {
+      if (!LI_ELEM[t.name]) return;
+      if (t.dayNo <= dayNo) cur = t;
+      else if (!next) next = t;
+    });
+    return next.dayNo - dayNo <= 18 ? '土' : LI_ELEM[cur.name];
   }
-  // 월령 오행 s 에 대한 오행의 旺相休囚死
+  // 월령 오행 s 에 대한 旺相休囚死
   function wangxiang(elem, s) {
     if (elem === s) return '旺';
     if (generates(s, elem)) return '相';
@@ -495,7 +495,7 @@
       age: { korean: koreanAge, fullYears: Math.floor(months / 12), fullMonths: ((months % 12) + 12) % 12 },
       daeun: { su: du.su, forward: forward, list: daeun, days: du.days, jie: du.jie },
       monthZhi: monthGz[1],
-      season: monthSeason(utcMs, dayNumber(y, m, d), y),
+      wolryeong: wolryeong(dayNumber(y, m, d), y),
       kongwang: kongwang(dayGz),
       geju: geju(hc, ec2),
       shinsal: shinsal(pillars)
@@ -541,7 +541,7 @@
     var strength = {};
     SECTORS.forEach(function (s, i) {
       var e = GEN_ORDER[(genIdx(elemOf(shiNum)) + i) % 5];
-      var wx = wangxiang(e, result.season);
+      var wx = wangxiang(e, result.wolryeong);
       var score = sectors[s].length + ({ '旺': 1, '相': 0.5, '休': 0, '囚': -0.5, '死': -0.5 })[wx];
       strength[s] = { elem: e, count: sectors[s].length, wangxiang: wx, score: score, label: score >= 2.5 ? '强' : (score >= 1.5 ? '平' : '弱') };
     });
@@ -562,18 +562,19 @@
         if (isChong(a, b)) chong.push({ a: { palace: pa, num: a }, b: { palace: pb, num: b }, rel: '冲' });
       });
     });
-    // 수마다 강약(득기) OXO — 사용자 확인값(2000 三 OXO / 2015-09-27 四·九 OOO, 一 XXO, 二 XXX, 三 OXX)에 맞춤
+    // 수마다 강약(득기) OXO — 사용자 확인값(2000 三 OXO / 2015-09-27 四·九 OOO, 一 XXO, 二 XXX, 三 OXX, 五 XXX, 六 XXO, 七 OXX)에 맞춤
     //  ① 본궁: 같은 궁 짝 수가 같은 오행(겸왕)이거나 나를 생하면 O, 또는 궁 자리 지지의 오행이 나를 생하거나 같으면 O
-    //  ② 중궁: 중궁 土가 나를 생하거나 같으면(金·土) O, 설기·극이면 X
-    //  ③ 월령: 월령이 나와 같거나 나를 생하면(旺·相) O, 설기·극이면 X
+    //  ② 중궁: 중궁 土가 나를 생하면(金) O, 그 밖에는 X (土끼리 비화도 X)
+    //  ③ 월령: 월령이 나와 같은 오행이거나 나를 생하면 O(득령), 설기·극이면 X(실령)
     function helps(giver, me) { return !isChong(giver, me) && (elemOf(giver) === elemOf(me) || generates(elemOf(giver), elemOf(me))); }
     function helpsElem(ge, me) { return ge === elemOf(me) || generates(ge, elemOf(me)); }
     function markOf(n, q, b2) {
       var partner = result.palaces[q][b2 === 'heaven' ? 'earth' : 'heaven'];
       var m1 = helps(partner, n) || PALACE_ZHI_ELEMS[q].some(function (ze) { return helpsElem(ze, n); });
-      var m2 = helpsElem('土', n);
-      var wx = wangxiang(elemOf(n), result.season);
-      return { marks: [m1, m2, wx === '旺' || wx === '相'], why: { partner: partner, wangxiang: wx } };
+      var m2 = generates('土', elemOf(n));
+      var wx = wangxiang(elemOf(n), result.wolryeong);
+      var m3 = wx === '旺' || wx === '相';
+      return { marks: [m1, m2, m3], why: { partner: partner, wangxiang: wx } };
     }
     var marks = {}, markWhy = {};
     vis.forEach(function (q) {
@@ -754,8 +755,9 @@
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
-    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁(같은 궁 짝 수, 또는 궁 자리 지지)의 생·비화 ②중궁 土의 생·비화(金·土만 O) ③월령이 나와 같거나 나를 생함(旺·相). 셋 다 O 면 OOO (사용자 확인값 기준)' },
-    { ok: true, text: '월령: 立春 木, 立夏 火, 立秋 金, 立冬 水. 다음 절입일 전 18일은 환절기 土 (사용자가 준 표)' },
+    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁(같은 궁 짝 수, 또는 궁 자리 지지)의 생·비화 ②중궁 土의 생(金만 O) ③월령이 나와 같은 오행이거나 나를 생함. 셋 다 O 면 OOO' },
+    { ok: true, text: '월령: 立春 木, 立夏 火, 立秋 金, 立冬 水, 다음 四立 전 18일은 土 (사용자가 준 월령표). 설기·극은 실령 X' },
+    { ok: false, text: 'OXO ①본궁과 ②중궁의 원래 룰은 문서로 확인 필요 (지금은 확인값에서 추정)' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
     { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
     { ok: true, text: '중궁 격국 5국 분류표: 刑 1·4 2·3 5·5 5·10 6·9 7·8 / 元 1·6 2·5 3·4 7·10 8·9 / 沖 9·3 4·8 6·2 1·7 과 1·1 4·4 6·6 7·7 9·9 / 그 밖의 상생·같은 오행 和, 상극 戰. 지반 5 예외 2·8 沖*, 3 戰*, 7 元* (참고 화면 두 개와 일치)' },
