@@ -23,6 +23,7 @@
   function sectorAngle(i) { return -90 + 72 * i; }
   // 묶음 색: 홍국수 三刑 빨강, 三殺 주황 / 지지 刑 하늘, 三殺 노랑
   function groupColor(g) {
+    if (g.numBased && g.band === 'heaven') return g.name === '三殺' ? '#2dd4bf' : '#a78bfa';
     if (g.numBased) return g.name === '三殺' ? '#fb923c' : '#f472b6';
     return g.name === '三殺' ? '#facc15' : '#38bdf8';
   }
@@ -126,7 +127,7 @@
         var pts = g.palaces.map(function (p) { return pos[p]; }).filter(Boolean);
         if (!pts.length) return;
         var col = groupColor(g);
-        if (pts.length > 1) {
+        if (pts.length > 1 && !both) {
           var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + q.x + ',' + q.y; }).join(' ') + (pts.length > 2 ? ' Z' : '');
           el('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 1.2, 'stroke-dasharray': '2 5', opacity: 0.7 }, groupLayer);
         }

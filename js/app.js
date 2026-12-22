@@ -136,8 +136,14 @@
       row.forEach(function (p) {
         var c = r.palaces[p];
         var cls = 'palace' + (p === 5 ? ' center' : '') + (dl && dl.palace === p ? ' sel-daeun' : '') + (sounP === p ? ' sel-soun' : '');
-        var gan = c.markers.filter(function (m) { return m.kind === 'gan'; }).map(function (m) { return '<span class="gan">' + m.label + '</span>'; }).join('');
-        var zhi = c.markers.filter(function (m) { return m.kind === 'zhi'; }).map(function (m) { return '<span class="zhi">' + m.label + '</span>'; }).join('');
+        // 천간 위치는 검정 "年干·月干…", 지지 위치는 파랑 "年支·月支…" (같은 궁이면 "日時干"처럼 합침)
+        var ORD = '年月日時';
+        function mk(kind, suffix) {
+          var ls = c.markers.filter(function (m) { return m.kind === kind; }).map(function (m) { return m.label; });
+          ls.sort(function (a, b) { return ORD.indexOf(a) - ORD.indexOf(b); });
+          return ls.length ? '<span class="' + kind + '">' + ls.join('') + suffix + '</span>' : '';
+        }
+        var gan = mk('gan', '干'), zhi = mk('zhi', '支');
         // 앞으로 9년 안에 이 궁에 오는 소운 연도
         var yr = '';
         for (var a = age; a < age + 9; a++) if (H.smallLuckPalace(a, r.smallLuck) === p) { yr = by + a - 1; break; }
