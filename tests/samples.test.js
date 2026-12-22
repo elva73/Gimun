@@ -116,5 +116,13 @@ check('통기도 동처 사례 2 (己酉 戊辰 辛酉 己亥)', () => {
   assert.deepStrictEqual([r.palaces[P('兌')].earth, r.palaces[P('兌')].liuqinEarth, r.palaces[5].earth, r.palaces[5].liuqinEarth], [8, '世', 1, '父']);
   assert.deepStrictEqual(H.tonggi(r, 'earth').visible, [P('巽'), P('中'), P('乾'), P('兌')].sort((x, y) => x - y));
 });
+check('강약 OXO 예제: 2000 乾 지반 世 三 OXO, 1973 坎 지반 世 二 XXX', () => {
+  const ox = (y, m, d, h, mi, pal) => {
+    const r = H.compute({ gender: 'F', calendar: 'solar', y, m, d, h, mi, today: { y: 2026, m: 12, d: 21 } });
+    return H.tonggi(r, 'earth').marks[P(pal)].map(v => v ? 'O' : 'X').join('');
+  };
+  assert.strictEqual(ox(2000, 2, 11, 8, 36, '乾'), 'OXO');
+  assert.strictEqual(ox(1973, 5, 4, 21, 0, '坎'), 'XXX');
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
