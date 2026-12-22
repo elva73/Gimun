@@ -92,7 +92,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 
 /* 9궁 */
 .grid9 { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid #222; border-radius: 8px; overflow: hidden; font-family: var(--font-hanja); }
-.palace { border: 1px solid #bbb; padding: 4px 6px 4px; min-height: 178px; position: relative; display: flex; flex-direction: column; gap: 1px; }
+.palace { border: 1px solid #bbb; padding: 4px 6px 4px; min-height: 194px; position: relative; display: flex; flex-direction: column; gap: 1px; }
 .palace.sel-daeun { outline: 3px solid var(--blue); outline-offset: -3px; z-index: 1; }
 .palace.sel-soun { background: var(--sel); }
 .p-marks { display: flex; justify-content: space-between; min-height: 16px; font-size: 11px; }
@@ -110,10 +110,11 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .p-bot { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
 .p-bot .lq { font-size: 20px; color: #1f2a6b; margin-left: 30px; }
 .p-bot .lq.shi { color: var(--red); font-weight: 700; }
+.p-sub { display: flex; justify-content: space-between; padding: 0 2px; font-size: 12px; color: #6b4a8a; }
 .p-ages { font-family: sans-serif; font-size: 10.5px; color: #c33; text-align: center; margin-top: auto; letter-spacing: -0.2px; }
 .p-ages b { background: var(--sel); color: #a00; border-radius: 2px; padding: 0 1px; }
 .p-name { position: absolute; left: 6px; bottom: 18px; font-size: 11px; color: #8a8f98; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
-.center .p-row { grid-template-columns: 28px 22px; }
+.center .p-row { grid-template-columns: 22px 28px 22px 22px; }
 
 /* 통기도 */
 .tonggi-panel { background: #121418; color: #e9e9ea; border-color: #121418; }

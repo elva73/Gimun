@@ -71,6 +71,14 @@ check('구성·팔신·연국팔문 A', () => {
   const e = { 巽: '柱六合傷', 離: '心太陰杜', 坤: '蓬騰蛇景', 震: '芮白虎生', 兌: '任直符死', 艮: '英玄武休', 坎: '輔九地開', 乾: '沖九天驚' };
   for (const [n, v] of Object.entries(e)) { const p = a.palaces[P(n)]; assert.strictEqual(p.star + p.god + p.door, v, n); }
 });
+for (const [k, r, e] of [['A', a, { 巽: '休', 離: '開', 坤: '杜', 震: '景', 兌: '生', 艮: '傷', 坎: '驚', 乾: '死' }],
+  ['B', b, { 巽: '開', 離: '休', 坤: '景', 震: '杜', 兌: '驚', 艮: '死', 坎: '生', 乾: '傷' }]]) {
+  check('홍국 팔문 ' + k, () => { for (const [n, v] of Object.entries(e)) assert.strictEqual(r.palaces[P(n)].hongDoor, v, n); });
+}
+check('태을구성 A', () => {
+  const e = { 巽: '太陰', 離: '軒轅', 坤: '太乙', 震: '天乙', 中: '咸池', 兌: '天符', 艮: '招搖', 坎: '攝提', 乾: '靑龍' };
+  for (const [n, v] of Object.entries(e)) assert.strictEqual(a.palaces[P(n)].taieul, v, n);
+});
 check('팔신 B', () => {
   const e = { 巽: '太陰', 離: '六合', 坤: '勾陳', 震: '騰蛇', 兌: '朱雀', 艮: '直符', 坎: '九天', 乾: '九地' };
   for (const [n, v] of Object.entries(e)) assert.strictEqual(b.palaces[P(n)].god, v, n);

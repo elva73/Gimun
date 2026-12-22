@@ -264,6 +264,27 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- 홍국 팔문 · 태을구성 (일진 기준)
+  // 홍국 팔문: 甲子일 艮궁에서 시작해 사흘에 한 궁씩 옮긴 자리에 生門을 놓고,
+  // 같은 길(艮兌巽離坎乾震坤)을 따라 生傷杜景死驚開休 를 붙임. 양둔 순행, 음둔 역행.
+  var HONG_DOOR_PATH = [8, 7, 4, 9, 1, 6, 3, 2];
+  var HONG_DOORS = '生傷杜景死驚開休';
+  function hongDoors(dayCyc, yang) {
+    var dir = yang ? 1 : -1, first = Math.floor(dayCyc / 3), out = {};
+    for (var i = 0; i < 8; i++) {
+      out[HONG_DOOR_PATH[(((first + i) * dir) % 8 + 8) % 8]] = HONG_DOORS[i];
+    }
+    return out;
+  }
+  // 태을구성: 太乙이 甲子일에 양둔은 艮, 음둔은 坤에서 시작해 하루에 한 궁씩 낙서 순행/역행.
+  // 나머지 별도 같은 방향으로 이어 붙임 (중궁 포함 아홉 궁).
+  var TAIEUL_STARS = ['太乙', '攝提', '軒轅', '招搖', '天符', '靑龍', '咸池', '太陰', '天乙'];
+  function taieulStars(dayCyc, yang) {
+    var out = {};
+    TAIEUL_STARS.forEach(function (s, i) { out[stepLoShu(yang ? 8 : 2, dayCyc + i, yang)] = s; });
+    return out;
+  }
+
   // ---------------------------------------------------------------- 홍국 대운 / 소운
   // 대운(궁별): 世궁에서 시작. 1~45세는 지반수 만큼 낙서 순행, 46~90세는 천반수 만큼 낙서 역행.
   // 수가 10 인 궁은 빠진 수(9궁에 없는 수)로 계산해서 합이 45 가 되게 함.
@@ -404,6 +425,8 @@
     var juNum = JU_TABLE[juInfo.term][yuan];
     var yj = yanju(juNum, yang, hourGz);
 
+    var hd = hongDoors(dc, yang), ts = taieulStars(dc, yang);
+
     // 생기 (중궁 지반수의 낙서궁 괘에서 변효)
     var taiyiBase = ec2 === 5 ? 4 : ec2; // 5 는 巽으로 봄 (확인 필요)
     var ty = taiyi(taiyiBase);
@@ -438,6 +461,7 @@
         liuqinEarth: p === shi ? '世' : liuqin(shiNum, earth[p]),
         heavenStem: p === 5 ? '' : yj.heaven[p], earthStem: yj.earth[p],
         star: p === 5 ? '' : yj.star[p], god: p === 5 ? '' : yj.gods[p], door: p === 5 ? '' : yj.doors[p],
+        hongDoor: p === 5 ? '' : hd[p], taieul: ts[p],
         taiyi: p === 5 ? '' : ty[p],
         luckEarth: luckEarth.filter(function (l) { return l.palace === p; })[0],
         luckHeaven: luckHeaven.filter(function (l) { return l.palace === p; })[0],
@@ -733,7 +757,9 @@
     { ok: false, text: '생기 기준이 중궁 지반수 5일 때: 巽궁으로 가정' },
     { ok: false, text: '소운 순서: 지반수 1 궁부터 양둔 순행·음둔 역행, 10~15세·70~75세는 6궁 (참고 화면 두 개와만 맞춰 봄)' },
     { ok: false, text: '남자 명조의 대운·소운 방향 (참고 화면이 모두 여자)' },
-    { ok: false, text: '홍국 팔문 붙이는 법 (지금은 연국 시가팔문을 표시)' },
+    { ok: true, text: '홍국 팔문: 甲子일 艮궁에서 사흘에 한 궁씩 艮兌巽離坎乾震坤 길로 옮긴 자리에 生門, 같은 길로 傷杜景死驚開休. 양둔 순행·음둔 역행 (참고 화면 두 개의 여덟 궁과 모두 일치)' },
+    { ok: true, text: '태을구성 음둔: 太乙이 甲子일 坤궁에서 하루 한 궁씩 역행 (참고 화면 하나의 아홉 궁과 일치)' },
+    { ok: false, text: '태을구성 양둔: 太乙이 甲子일 艮궁에서 순행하는 것으로 봄 (양둔 참고 화면에는 태을구성이 없어 맞춰 보지 못함)' },
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
