@@ -127,6 +127,11 @@
   function selectedDaeun() { return H.palaceLuckAt(state.result, state.daeunAge); }
 
   // ------------------------------------------------------------ 9궁
+  var PALACE_INFO = {
+    4: '4 손궁 (동남) 진(辰)·사(巳)', 9: '9 리궁 (남) 오(午)', 2: '2 곤궁 (서남) 미(未)·신(申)',
+    3: '3 진궁 (동) 묘(卯)', 5: '5 중궁 (중앙)', 7: '7 태궁 (서) 유(酉)',
+    8: '8 간궁 (동북) 인(寅)·축(丑)', 1: '1 감궁 (북) 자(子)', 6: '6 건궁 (서북) 해(亥)·술(戌)'
+  };
   function renderGrid(r) {
     var dl = selectedDaeun();
     var sounP = H.smallLuckPalace(state.sounAge, r.smallLuck);
@@ -160,7 +165,7 @@
             '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + '<span class="stem">' + c.earthStem + '</span><span class="god">' + c.god.slice(-1) + '</span></div>';
         }
         html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
-          '<div class="p-name">' + c.name + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
+          '<div class="p-name">' + PALACE_INFO[p] + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
           '<div class="p-ages">' + ages + '</div>' +
           '</div>';
       });
