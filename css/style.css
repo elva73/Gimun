@@ -111,15 +111,15 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .p-bot .lq { font-size: 20px; color: #1f2a6b; margin-left: 30px; }
 .p-bot .lq.shi { color: var(--red); font-weight: 700; }
 .p-sub { display: flex; justify-content: space-between; padding: 0 2px; font-size: 12px; color: #6b4a8a; }
-.p-ages { font-family: sans-serif; font-size: 10.5px; color: #c33; text-align: center; margin-top: auto; letter-spacing: -0.2px; }
+.p-ages { font-family: sans-serif; font-size: 10.5px; color: #c33; text-align: center; letter-spacing: -0.2px; }
 .p-ages b { background: var(--sel); color: #a00; border-radius: 2px; padding: 0 1px; }
-.p-name { position: absolute; left: 6px; bottom: 18px; font-size: 11px; color: #8a8f98; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+.p-name { margin-top: auto; line-height: 1.5; font-size: 11px; color: #8a8f98; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
 .center .p-row { grid-template-columns: 20px 28px 32px 20px 18px; }
 
 /* 신살·십이운성 */
 .palace.center .geju { position: static; display: flex; justify-content: flex-end; align-items: baseline; gap: 4px; margin-top: -17px; min-height: 17px; font-size: 14px; line-height: 17px; }
 .palace.center .geju small { display: inline; font-size: 10px; }
-.palace.center .p-name { position: absolute; top: auto; left: 6px; right: auto; bottom: 18px; max-width: none; }
+.palace.center .p-name { position: static; max-width: none; }
 .p-body { display: flex; justify-content: center; gap: 4px; }
 .oxo { font: 700 11px/1 sans-serif; text-align: center; letter-spacing: .5px; white-space: nowrap; }
 .oxo b { color: #dc2626; } .oxo i { color: #64748b; font-style: normal; }
@@ -139,7 +139,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .glyphs summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 600px) {
   .palace { padding: 4px 2px; }
-  .grid9 .p-name, .palace.center .p-name { position: static; font-size: 9.5px; line-height: 1.35; }
+  .grid9 .p-name, .palace.center .p-name { position: static; font-size: 9.5px; line-height: 1.35; margin-top: auto; }
   .p-ages { font-size: 9px; }
   .p-top, .p-top .yr, .p-top .lqh { font-size: 11px; }
   .p-sub { flex-wrap: wrap; font-size: 11px; }
