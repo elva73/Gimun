@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">홍국기문</string>
+    <string name="title_activity_main">홍국기문</string>
+    <string name="package_name">com.elva73.gimun</string>
+    <string name="custom_url_scheme">com.elva73.gimun</string>
+</resources>
