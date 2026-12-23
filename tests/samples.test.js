@@ -257,5 +257,29 @@ check('대운·소운 통기도 (1973-05-04 21:00)', () => {
   assert.deepStrictEqual(at(55, 'soun'), ['heaven', '小運艮9財XXO/4,9']); // 사용자 확인: 55세 소운은 8 간궁 지반 九
   assert.deepStrictEqual(at(54, 'daeun'), ['heaven', '大運離6官XXX/1']);
 });
+check('음력에 없는 날짜는 계산하지 않음', () => {
+  const lunar = (y, m, d, leapMonth) => H.compute({ gender: 'F', calendar: 'lunar', leapMonth, y, m, d, h: 9, mi: 0, today, juMethod: 'zhirun' }).solar;
+  assert.deepStrictEqual([lunar(1990, 2, 30).m, lunar(1990, 2, 30).d], [3, 26]);
+  assert.throws(() => lunar(1989, 2, 30), /음력에 없는/);
+  assert.throws(() => lunar(1990, 2, 1, true), /음력에 없는/); // 1990년 윤달은 5월
+  assert.deepStrictEqual([lunar(1990, 5, 1, true).m, lunar(1990, 5, 1, true).d], [6, 23]);
+});
+check('언어: 네 언어의 줄과 {0} 자리가 모두 있음', () => {
+  const I = require('../js/i18n.js'), holes = s => (s.match(/\{\d\}/g) || []).sort().join();
+  for (const r of I.ROWS) {
+    assert.ok(r.length === 4 && r.every(Boolean), r[0]);
+    for (const s of r) assert.strictEqual(holes(s), holes(r[0]), r[0]);
+    for (const s of r.slice(1)) assert.ok(!/[가-힣]/.test(s), s);
+  }
+  assert.strictEqual(new Set(I.ROWS.map(r => r[0])).size, I.ROWS.length);
+  for (const n of H.RULE_NOTES) assert.ok(I.has(n.text), n.text);
+  // 코드와 index.html 에서 쓰는 한국어가 모두 표에 있음
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const f of ['js/app.js', 'js/tonggi.js']) {
+    for (const m of src(f).replace(/^\s*\/\/.*$|\/\*[^]*?\*\/|\/\/ .*$/gm, '').matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)) assert.ok(I.has(m[1]), f + ': ' + m[1]);
+  }
+  const body = src('index.html').split('<body>')[1].replace(/<div class="seg lang-seg"[^]*?<\/div>/, '');
+  for (const m of body.matchAll(/>([^<]*[가-힣][^<]*)</g)) { const k = m[1].trim().replace(/\s+/g, ' '); assert.ok(I.has(k), k); }
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);

@@ -374,7 +374,8 @@
     var lunarDate;
     var klc = new KoreanLunarCalendar();
     if (input.calendar === 'lunar') {
-      klc.setLunarDate(y, m, d, !!input.leapMonth);
+      // 없는 날짜(29일까지인 달의 30일, 윤달이 아닌 달의 윤달)면 라이브러리가 오늘 날짜를 그대로 두므로 여기서 멈춤
+      if (!klc.setLunarDate(y, m, d, !!input.leapMonth)) throw new Error('음력에 없는 날짜입니다');
       var sol = klc.getSolarCalendar();
       lunarDate = { year: y, month: m, day: d, intercalation: !!input.leapMonth };
       y = sol.year; m = sol.month; d = sol.day;
