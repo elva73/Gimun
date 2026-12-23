@@ -74,36 +74,31 @@
   }
 
   // 두 점을 잇는 휜 화살표 경로 (진행 방향 왼쪽으로 휨)
-  function curve(a, b, bend) {
+  function curve(a, b, bend, ra, rb) {
     var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
     var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-    var gap = BADGE + 3;
-    var x1 = a.x + ux * gap, y1 = a.y + uy * gap, x2 = b.x - ux * (gap + 2), y2 = b.y - uy * (gap + 2);
+    var ga = (ra || BADGE) + 3, gb = (rb || BADGE) + 5;
+    var x1 = a.x + ux * ga, y1 = a.y + uy * ga, x2 = b.x - ux * gb, y2 = b.y - uy * gb;
     var mx = (x1 + x2) / 2 + nx * bend, my = (y1 + y2) / 2 + ny * bend;
     return 'M' + x1 + ',' + y1 + ' Q' + mx + ',' + my + ' ' + x2 + ',' + y2;
   }
 
-  /*
-   * opts = { band: 'earth'|'heaven'|'both', types, showAll, showSide, onlyShi, highlight: {palace, band} }
-   */
-  function draw(svg, result, opts) {
+  // 화살표 머리와 색 정의, 원과 구획선. 화살표 id 를 돌려줌 (그림마다 id 가 겹치지 않게 svg id 를 붙임)
+  function frame(svg, both) {
     var H = root.Hongguk;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     svg.setAttribute('viewBox', '0 0 ' + (C * 2) + ' ' + (C * 2));
-    var defs = el('defs', {}, svg);
-    var arrowId = {};
+    var defs = el('defs', {}, svg), arrowId = {};
     Object.keys(COLORS).forEach(function (t, i) {
-      var m = el('marker', { id: 'arr' + i, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' }, defs);
+      var id = svg.id + '-arr' + i;
+      var m = el('marker', { id: id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' }, defs);
       el('path', { d: 'M0,0 L10,5 L0,10 z', fill: COLORS[t] }, m);
-      arrowId[t] = 'url(#arr' + i + ')';
+      arrowId[t] = 'url(#' + id + ')';
     });
-    var hub = el('radialGradient', { id: 'hubg' }, defs);
+    var hub = el('radialGradient', { id: svg.id + '-hub' }, defs);
     el('stop', { offset: '0%', 'stop-color': '#f5f5f5' }, hub);
     el('stop', { offset: '100%', 'stop-color': '#6b6f76' }, hub);
-
-    // 원과 구획선
     el('circle', { cx: C, cy: C, r: R_OUT, fill: 'none', stroke: '#8c8f96', 'stroke-width': 1.2 }, svg);
-    var both = opts.band === 'both';
     if (both) el('circle', { cx: C, cy: C, r: R_MID, fill: 'none', stroke: '#2f9e44', 'stroke-width': 1.2 }, svg);
     el('circle', { cx: C, cy: C, r: R_LQ, fill: '#1b1d22', stroke: '#e36fb0', 'stroke-width': 1.4 }, svg);
     H.SECTORS.forEach(function (s, i) {
@@ -112,7 +107,22 @@
       var q1 = polar(R_HUB, sectorAngle(i) + 36), q2 = polar(R_LQ, sectorAngle(i) + 36);
       el('line', { x1: q1.x, y1: q1.y, x2: q2.x, y2: q2.y, stroke: '#4c6ef5', 'stroke-width': 1 }, svg);
     });
-    el('circle', { cx: C, cy: C, r: R_HUB, fill: 'url(#hubg)', stroke: '#222' }, svg);
+    el('circle', { cx: C, cy: C, r: R_HUB, fill: 'url(#' + svg.id + '-hub)', stroke: '#222' }, svg);
+    return arrowId;
+  }
+  function marksText(parent, x, y, mk, size) {
+    var mt = el('text', { x: x, y: y, 'font-size': size, 'font-weight': 700, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, parent);
+    mk.forEach(function (v) { el('tspan', { fill: v ? '#fbbf24' : '#60a5fa' }, mt, v ? 'O' : 'X'); });
+  }
+  var STRENGTH_COLORS = { '强': '#fbbf24', '平': '#d1d5db', '弱': '#60a5fa' };
+
+  /*
+   * opts = { band: 'earth'|'heaven'|'both', types, showAll, showSide, onlyShi, highlight: {palace, band} }
+   */
+  function draw(svg, result, opts) {
+    var H = root.Hongguk;
+    var both = opts.band === 'both';
+    var arrowId = frame(svg, both);
     var lb = polar(R_MID - 10, -50), lb2 = polar(R_OUT - 10, -50);
     if (both) {
       el('text', { x: lb.x, y: lb.y, 'font-size': 10, fill: '#5b8f6a' }, svg, '地盤 1~45');
@@ -131,14 +141,13 @@
     });
 
     // 육친과 강약
-    var SC = { '强': '#fbbf24', '平': '#d1d5db', '弱': '#60a5fa' };
     H.SECTORS.forEach(function (s, i) {
       var p = polar(R_LQ * 0.62, sectorAngle(i));
       el('text', { x: p.x, y: p.y + 1, 'text-anchor': 'middle', fill: s === '世' ? '#f0a5a5' : '#c3c6cc', 'font-size': 17 }, svg, s);
       var t = el('text', { x: p.x, y: p.y + 15, 'text-anchor': 'middle', 'font-size': 10 }, svg);
       bands.forEach(function (b, k) {
         var lab = data[b].strength[s].label;
-        el('tspan', { fill: SC[lab] }, t, (bands.length > 1 ? (k ? '天' : '地') : '') + lab + (k < bands.length - 1 ? ' ' : ''));
+        el('tspan', { fill: STRENGTH_COLORS[lab] }, t, (bands.length > 1 ? (k ? '天' : '地') : '') + lab + (k < bands.length - 1 ? ' ' : ''));
       });
     });
 
@@ -197,9 +206,7 @@
         if (isSelf) el('circle', { cx: q.x, cy: q.y, r: BADGE + 4, fill: 'none', stroke: '#f87171', 'stroke-width': 2 }, badgeLayer);
         el('text', { x: q.x, y: q.y + BADGE + 10, 'text-anchor': 'middle', 'font-size': isSelf ? 10 : 9, 'font-weight': isSelf ? 700 : 400, fill: isSelf ? '#fca5a5' : '#8b9099', stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer, isSelf ? '我 (地)' : H.PALACE[p]);
         if (both) {
-          var mk = data[b].marks[p];
-          var mt = el('text', { x: q.x + BADGE + 3, y: q.y + 4, 'font-size': 11, 'font-weight': 700, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, badgeLayer);
-          mk.forEach(function (v) { el('tspan', { fill: v ? '#fbbf24' : '#60a5fa' }, mt, v ? 'O' : 'X'); });
+          marksText(badgeLayer, q.x + BADGE + 3, q.y + 4, data[b].marks[p], 11);
         }
       });
     });
@@ -224,5 +231,77 @@
     return data;
   }
 
-  root.Tonggi = { draw: draw, COLORS: COLORS };
+  // ------------------------------------------------------------ 대운·소운 통기도
+  var LUCK_COLORS = { 11: '#38bdf8', 12: '#fbbf24' }; // 大運, 小運
+  var R_LUCK = 25, R_STRUCK = 14;
+  /* data = Hongguk.luckTonggi(...), palaceName(p) → '8 간궁' */
+  function drawLuck(svg, result, data, palaceName) {
+    var H = root.Hongguk, arrowId = frame(svg, false), pos = {}, rad = {};
+    var plain = {}, lb = polar(R_OUT - 10, -50);
+    el('text', { x: lb.x, y: lb.y, 'font-size': 11, fill: '#8c8f96' }, svg, data.band === 'earth' ? '地盤 1~45세' : '天盤 46~90세');
+    function spread(list, i, r, step) {
+      list.forEach(function (it, k) { pos[it.palace] = polar(r, sectorAngle(i) + (k - (list.length - 1) / 2) * step); });
+    }
+    H.SECTORS.forEach(function (s, i) {
+      var luck = data.sectors[s].filter(function (it) { return it.luck; });
+      plain[s] = luck.length ? [] : data.sectors[s];
+      // 운의 수가 들어온 칸 (一·二 와 헷갈리지 않게 선은 비스듬히 그음): 원래 수는 안쪽에 작게, 들어온 수는 바깥쪽에 크게
+      if (luck.length) {
+        var old = data.sectors[s].filter(function (it) { return !it.luck; }).concat(data.struck[s]);
+        if (s === '世') {
+          // 世 칸은 원래 수도 그대로 살아 있으므로 보통 크기로 두 줄까지 놓음
+          spread(old.slice(0, 2), i, 112, 33);
+          spread(old.slice(2), i, 160, 24);
+        } else spread(old, i, 112, 33);
+        spread(luck, i, s === '世' && old.length > 2 ? 226 : 206, 32);
+        luck.forEach(function (it) { rad[it.palace] = R_LUCK; });
+        data.struck[s].forEach(function (it) { rad[it.palace] = R_STRUCK; });
+      }
+      var p = polar(R_LQ * 0.62, sectorAngle(i)), lab = data.strength[s].label;
+      el('text', { x: p.x, y: p.y + 1, 'text-anchor': 'middle', fill: s === '世' ? '#f0a5a5' : '#c3c6cc', 'font-size': 17 }, svg, s);
+      el('text', { x: p.x, y: p.y + 15, 'text-anchor': 'middle', 'font-size': 10, fill: STRENGTH_COLORS[lab] }, svg, lab);
+    });
+    var pl = layoutBand(plain, R_LQ + 14, R_OUT - 14, 44);
+    Object.keys(pl).forEach(function (p) { pos[p] = pl[p]; });
+
+    data.numGroups.forEach(function (g, gi) {
+      var pts = g.palaces.map(function (p) { return pos[p]; }), col = groupColor(g);
+      el('path', { d: bandPath(pts, gi), fill: 'none', stroke: col, 'stroke-width': 2.2, opacity: 0.85, 'stroke-linecap': 'round' }, svg);
+      g.palaces.forEach(function (p) {
+        el('circle', { cx: pos[p].x, cy: pos[p].y, r: (rad[p] || BADGE) + 4 + gi * 3, fill: 'none', stroke: col, 'stroke-width': 2 }, svg);
+      });
+      el('text', { x: 6, y: 16 + gi * 16, 'font-size': 12, fill: col }, svg, '▬ ' + g.name + ' ' + g.nums.map(function (n) { return H.HANNUM[n]; }).join(''));
+    });
+
+    var onPath = {}, edges = data.flows.edges;
+    data.flows.paths.forEach(function (pth) { pth.steps.forEach(function (st) { onPath[st.from.palace] = true; }); });
+    Object.keys(edges).sort(function (a, b) { return (onPath[a] ? 1 : 0) - (onPath[b] ? 1 : 0); }).forEach(function (k) {
+      var st = edges[k], main = onPath[k], f = st.from.palace, t = st.to.palace;
+      el('path', {
+        d: curve(pos[f], pos[t], 14, rad[f], rad[t]), fill: 'none', stroke: COLORS[st.type], 'stroke-width': main ? 3 : 1.3,
+        'stroke-dasharray': main ? '' : '5 4', opacity: main ? 0.95 : 0.55, 'marker-end': arrowId[st.type]
+      }, svg);
+    });
+
+    function badge(it, struck) {
+      var q = pos[it.palace], r = rad[it.palace] || BADGE, col = LUCK_COLORS[it.palace];
+      var g = el('g', { class: it.luck ? 'lt-in' : struck ? 'lt-struck' : 'lt-natal', opacity: struck ? 0.75 : 1 }, svg);
+      el('circle', { cx: q.x, cy: q.y, r: r, fill: it.luck ? '#2a2412' : '#16181d', stroke: col || (it.yang ? '#e5e7eb' : '#6b7280'), 'stroke-width': it.luck ? 3 : 1.4 }, g);
+      el('text', { x: q.x, y: q.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': it.luck ? 30 : struck ? 16 : 19, 'font-weight': 700, fill: it.yang ? '#ffffff' : '#c9ccd2' }, g, H.HANNUM[it.num]);
+      if (struck) el('line', { x1: q.x - r, y1: q.y + r, x2: q.x + r, y2: q.y - r, stroke: '#f87171', 'stroke-width': 2.5 }, g);
+      if (it.self) el('circle', { cx: q.x, cy: q.y, r: r + 4, fill: 'none', stroke: '#f87171', 'stroke-width': 2 }, g);
+      function line(dy, size, fill, text) {
+        el('text', { x: q.x, y: q.y + r + dy, 'text-anchor': 'middle', 'font-size': size, 'font-weight': it.luck ? 700 : 400, fill: fill, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, g, text);
+      }
+      if (it.luck) line(14, 13, col, it.label + ' ' + palaceName(it.from));
+      else line(10, 9, it.self ? '#fca5a5' : '#8b9099', it.self ? '我 (地)' : H.PALACE[it.palace]);
+      marksText(g, q.x + r + 3, q.y + 4, data.marks[it.palace], it.luck ? 13 : struck ? 9 : 11);
+    }
+    H.SECTORS.forEach(function (s) {
+      data.struck[s].forEach(function (it) { badge(it, true); });
+      data.sectors[s].forEach(function (it) { badge(it, false); });
+    });
+  }
+
+  root.Tonggi = { draw: draw, drawLuck: drawLuck, COLORS: COLORS };
 })(this);

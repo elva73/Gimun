@@ -3,7 +3,7 @@
   'use strict';
   var H = window.Hongguk;
   var form = document.getElementById('input-form');
-  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false, showSide: true, allNums: false };
+  var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false, showSide: true, allNums: false, luckWhich: 'both' };
   var STORE = 'gimun.lastInput';
 
   function $(id) { return document.getElementById(id); }
@@ -112,7 +112,7 @@
     for (var a = 1; a <= 90; a++) {
       var o = document.createElement('option');
       o.value = a;
-      o.textContent = a + '세 (' + (by + a - 1) + '年) · ' + H.PALACE[H.smallLuckPalace(a, r.smallLuck)] + '宮';
+      o.textContent = a + '세 (' + (by + a - 1) + '年) · ' + H.PALACE[H.smallLuckPalace(a, r.smallLuck)] + '宮 地' + H.HANNUM[r.palaces[H.smallLuckPalace(a, r.smallLuck)].earth];
       ss.appendChild(o);
     }
     var age = Math.min(Math.max(r.age.korean, 1), 90);
@@ -122,6 +122,8 @@
     sd.value = state.daeunAge;
     ss.value = state.sounAge;
     state.band = 'both';
+    $('luck-daeun').innerHTML = sd.innerHTML;
+    $('luck-soun').innerHTML = ss.innerHTML;
   }
 
   function selectedDaeun() { return H.palaceLuckAt(state.result, state.daeunAge); }
@@ -185,7 +187,7 @@
         return x.zhi + ' ' + PALACE_INFO[x.palace].split(' (')[0] + (x.weak.length ? ' <i>' + x.weak.join('·') + ' 반감</i>' : '') + (x.strong.length ? ' <em>' + x.strong.join('·') + ' 강함</em>' : '');
       }).join(', ') + '</span>';
     }).join('');
-    $('select-hint').textContent = dl ? '선택한 대운: ' + H.PALACE[dl.palace] + '宮 (' + (dl.from <= 45 ? '지반' : '천반') + ' ' + H.HANNUM[dl.num] + ') · 소운: ' + H.PALACE[sounP] + '宮' : '';
+    $('select-hint').textContent = dl ? '선택한 대운: ' + H.PALACE[dl.palace] + '宮 (' + (dl.from <= 45 ? '지반' : '천반') + ' ' + H.HANNUM[dl.num] + ') · 소운: ' + H.PALACE[sounP] + '宮 (지반 ' + H.HANNUM[r.palaces[sounP].earth] + ')' : '';
   }
 
   // ------------------------------------------------------------ 통기도
@@ -236,6 +238,20 @@
     $('tonggi-rels').innerHTML = rl;
   }
 
+  // ------------------------------------------------------------ 대운·소운 통기도
+  function renderLuck(r) {
+    var d = H.luckTonggi(r, state.sounAge, state.luckWhich);
+    var name = function (p) { return PALACE_INFO[p].split(' (')[0]; };
+    $('luck-daeun').value = state.daeunAge;
+    $('luck-soun').value = state.sounAge;
+    window.Tonggi.drawLuck($('luck-tonggi'), r, d, name);
+    $('luck-note').innerHTML = '<div>' + state.sounAge + '세 (' + (r.solar.y + state.sounAge - 1) + '年) · ' + (d.band === 'earth' ? '45세까지라 地盤 기준' : '46세부터라 天盤 기준') + '</div>' +
+      d.incoming.map(function (it) {
+        var old = d.struck[it.sector].map(function (o) { return H.HANNUM[o.num]; }).join('·');
+        return '<div class="lk-' + it.palace + '"><b>' + it.label + '</b> ' + name(it.from) + ' ' + (it.band === 'earth' ? '지반' : '천반') + ' <b>' + H.HANNUM[it.num] + '</b> → ' + it.sector + ' 자리' + (it.sector === '世' ? ' (원래 수를 두고 더함)' : old ? ' (원래 수 ' + old + ')' : ' (원래 수 없음)') + '</div>';
+      }).join('');
+  }
+
   function renderRules() {
     $('rule-list').innerHTML = H.RULE_NOTES.map(function (n) {
       return '<li class="' + (n.ok ? 'ok' : 'todo') + '">' + (n.ok ? '✓ ' : '확인 필요 · ') + esc(n.text) + '</li>';
@@ -247,6 +263,7 @@
     renderHeader(r);
     renderGrid(r);
     renderTonggi(r);
+    renderLuck(r);
   }
 
   function run(input) {
@@ -273,14 +290,28 @@
     if (!v.y || isNaN(v.h)) return;
     run(v);
   });
-  $('sel-daeun').addEventListener('change', function (e) {
-    state.daeunAge = Number(e.target.value);
-    if (state.band !== 'both') state.band = state.daeunAge <= 45 ? 'earth' : 'heaven';
-    renderGrid(state.result); renderTonggi(state.result);
-  });
-  $('sel-soun').addEventListener('change', function (e) {
-    state.sounAge = Number(e.target.value);
-    renderGrid(state.result);
+  // 대운과 소운은 같은 나이를 가리키게 함: 소운을 고르면 그 나이의 대운으로, 대운을 고르면 그 기간의 소운으로 맞춤
+  function pickLuck(age) {
+    var r = state.result, dl = H.palaceLuckAt(r, age);
+    state.sounAge = age;
+    state.daeunAge = dl.from;
+    $('sel-daeun').value = state.daeunAge;
+    $('sel-soun').value = state.sounAge;
+    if (state.band !== 'both') state.band = age <= 45 ? 'earth' : 'heaven';
+    renderGrid(r); renderTonggi(r); renderLuck(r);
+  }
+  function pickDaeun(e) {
+    var dl = H.palaceLuckAt(state.result, Number(e.target.value)), now = state.result.age.korean;
+    pickLuck(now >= dl.from && now <= dl.to ? now : dl.from); // 지금 나이가 든 대운이면 지금 나이로
+  }
+  function pickSoun(e) { pickLuck(Number(e.target.value)); }
+  $('sel-daeun').addEventListener('change', pickDaeun);
+  $('luck-daeun').addEventListener('change', pickDaeun);
+  $('sel-soun').addEventListener('change', pickSoun);
+  $('luck-soun').addEventListener('change', pickSoun);
+  $('luck-seg').addEventListener('change', function (e) {
+    state.luckWhich = e.target.value;
+    renderLuck(state.result);
   });
   $('all-nums').addEventListener('change', function (e) {
     state.allNums = e.target.checked;
