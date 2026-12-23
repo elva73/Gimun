@@ -12,9 +12,9 @@
     <h1>洪局奇門 <span>명반 · 통기도</span></h1>
     <div class="seg lang-seg" id="lang-seg" role="radiogroup" aria-label="언어">
       <label lang="ko"><input type="radio" name="lang" value="ko" checked> 한국어</label>
+      <label lang="ja"><input type="radio" name="lang" value="ja"> 日本語</label>
       <label lang="en"><input type="radio" name="lang" value="en"> English</label>
       <label lang="zh-Hans"><input type="radio" name="lang" value="zh"> 中文</label>
-      <label lang="ja"><input type="radio" name="lang" value="ja"> 日本語</label>
     </div>
   </header>
 
@@ -41,7 +41,11 @@
       </div>
       <div class="field">
         <label for="f-date">생년월일</label>
-        <input id="f-date" name="date" type="date" required min="1900-01-01" max="2049-12-31">
+        <div class="ymd" data-ymd="date">
+          <input id="f-date" name="date_y" class="y" type="text" inputmode="numeric" maxlength="4" required aria-label="년"><span>년</span>
+          <input name="date_m" type="text" inputmode="numeric" maxlength="2" required aria-label="월"><span>월</span>
+          <input name="date_d" type="text" inputmode="numeric" maxlength="2" required aria-label="일"><span>일</span>
+        </div>
       </div>
       <div class="field">
         <label for="f-time">생시</label>
@@ -49,7 +53,11 @@
       </div>
       <div class="field">
         <label for="f-today">작성일</label>
-        <input id="f-today" name="today" type="date">
+        <div class="ymd" data-ymd="today">
+          <input id="f-today" name="today_y" class="y" type="text" inputmode="numeric" maxlength="4" aria-label="년"><span>년</span>
+          <input name="today_m" type="text" inputmode="numeric" maxlength="2" aria-label="월"><span>월</span>
+          <input name="today_d" type="text" inputmode="numeric" maxlength="2" aria-label="일"><span>일</span>
+        </div>
       </div>
       <details class="field options">
         <summary>계산 설정</summary>

@@ -20,11 +20,35 @@
   }
 
   // ------------------------------------------------------------ 입력
+  // 날짜는 년·월·일 세 칸으로 받음 (브라우저의 날짜 칸은 순서가 컴퓨터 언어를 따라가서 쓰지 않음)
+  function ymdInputs(name) { return ['y', 'm', 'd'].map(function (k) { return form.elements[name + '_' + k]; }); }
+  function readYmd(name) { return ymdInputs(name).map(function (i) { return /^\d+$/.test(i.value.trim()) ? Number(i.value) : NaN; }); }
+  function writeYmd(name, a) { ymdInputs(name).forEach(function (i, k) { i.value = a[k]; }); }
+  function validYmd(a, lunar) {
+    if (!(a[0] >= 1 && a[1] >= 1 && a[1] <= 12 && a[2] >= 1)) return false;
+    return a[2] <= (lunar ? 30 : new Date(a[0], a[1], 0).getDate());
+  }
+  ['date', 'today'].forEach(function (name) {
+    var ins = ymdInputs(name);
+    ins.forEach(function (inp, k) {
+      inp.addEventListener('focus', function () { inp.select(); });
+      // 다 채우면 다음 칸으로 (월은 2~9 를 치면 바로)
+      inp.addEventListener('input', function () {
+        if (k < 2 && (inp.value.length === inp.maxLength || (k === 1 && /^[2-9]$/.test(inp.value)))) ins[k + 1].focus();
+      });
+      // 1973-05-04, 1973.5.4, 19730504 처럼 한꺼번에 붙여넣기
+      inp.addEventListener('paste', function (e) {
+        var m = e.clipboardData.getData('text').trim().match(/^(\d{4})\D*(\d{1,2})\D*(\d{1,2})\D*$/);
+        if (m) { e.preventDefault(); writeYmd(name, [Number(m[1]), Number(m[2]), Number(m[3])]); }
+      });
+    });
+  });
   function readForm() {
     var fd = new FormData(form);
-    var date = (fd.get('date') || '').split('-').map(Number);
+    var date = readYmd('date');
     var time = (fd.get('time') || '').split(':').map(Number);
-    var today = (fd.get('today') || todayStr()).split('-').map(Number);
+    var today = readYmd('today');
+    if (!validYmd(today, false)) { today = todayStr().split('-').map(Number); writeYmd('today', today); }
     return {
       name: (fd.get('name') || '').trim(),
       gender: fd.get('gender'),
@@ -42,7 +66,7 @@
     form.querySelector('[name=gender][value=' + (v.gender || 'F') + ']').checked = true;
     form.querySelector('[name=calendar][value=' + (v.calendar || 'solar') + ']').checked = true;
     form.elements.leapMonth.checked = !!v.leapMonth;
-    form.elements.date.value = v.y + '-' + pad(v.m) + '-' + pad(v.d);
+    writeYmd('date', [v.y, v.m, v.d]);
     form.elements.time.value = pad(v.h) + ':' + pad(v.mi);
     form.elements.solarTimeCorrection.checked = v.solarTimeCorrection !== false;
     form.elements.dst.checked = !!v.dst;
@@ -276,14 +300,18 @@
     renderLuck(r);
   }
 
+  function showError(more) {
+    $('form-error').textContent = t('계산할 수 없습니다. 날짜와 시간을 확인해 주세요.') + more;
+    $('form-error').hidden = false;
+  }
+
   function run(input) {
     var err = $('form-error');
     try {
       state.result = H.compute(input);
       err.hidden = true;
     } catch (e) {
-      err.textContent = t('계산할 수 없습니다. 날짜와 시간을 확인해 주세요.') + ' (' + e.message + ')';
-      err.hidden = false;
+      showError(' (' + t(e.message) + ')');
       return;
     }
     try { localStorage.setItem(STORE, JSON.stringify(input)); } catch (e) { /* 저장 안 돼도 계속 */ }
@@ -297,7 +325,8 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var v = readForm();
-    if (!v.y || isNaN(v.h)) return;
+    if (isNaN(v.h)) return;
+    if (v.y < 1900 || v.y > 2049 || !validYmd([v.y, v.m, v.d], v.calendar === 'lunar')) { showError(''); return; }
     run(v);
   });
   // 대운과 소운은 같은 나이를 가리키게 함: 소운을 고르면 그 나이의 대운으로, 대운을 고르면 그 기간의 소운으로 맞춤
@@ -362,7 +391,7 @@
   });
 
   // 처음 화면: 마지막 입력값, 없으면 예시 명조
-  form.elements.today.value = todayStr();
+  writeYmd('today', todayStr().split('-').map(Number));
   var last = null;
   try { last = JSON.parse(localStorage.getItem(STORE)); } catch (e) { last = null; }
   var init = last || { name: '예시', gender: 'F', calendar: 'solar', y: 1973, m: 5, d: 4, h: 21, mi: 0, solarTimeCorrection: true, juMethod: 'zhirun' };

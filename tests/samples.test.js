@@ -257,6 +257,13 @@ check('대운·소운 통기도 (1973-05-04 21:00)', () => {
   assert.deepStrictEqual(at(55, 'soun'), ['heaven', '小運艮9財XXO/4,9']); // 사용자 확인: 55세 소운은 8 간궁 지반 九
   assert.deepStrictEqual(at(54, 'daeun'), ['heaven', '大運離6官XXX/1']);
 });
+check('음력에 없는 날짜는 계산하지 않음', () => {
+  const lunar = (y, m, d, leapMonth) => H.compute({ gender: 'F', calendar: 'lunar', leapMonth, y, m, d, h: 9, mi: 0, today, juMethod: 'zhirun' }).solar;
+  assert.deepStrictEqual([lunar(1990, 2, 30).m, lunar(1990, 2, 30).d], [3, 26]);
+  assert.throws(() => lunar(1989, 2, 30), /음력에 없는/);
+  assert.throws(() => lunar(1990, 2, 1, true), /음력에 없는/); // 1990년 윤달은 5월
+  assert.deepStrictEqual([lunar(1990, 5, 1, true).m, lunar(1990, 5, 1, true).d], [6, 23]);
+});
 check('언어: 네 언어의 줄과 {0} 자리가 모두 있음', () => {
   const I = require('../js/i18n.js'), holes = s => (s.match(/\{\d\}/g) || []).sort().join();
   for (const r of I.ROWS) {
