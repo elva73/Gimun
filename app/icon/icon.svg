@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#121418"/>
+  <g id="mark" fill="none" stroke-linecap="round">
+    <circle cx="512" cy="512" r="330" stroke="#8c8f96" stroke-width="10"/>
+    <g stroke="#34497a" stroke-width="8"><path d="M512 512L706 779M512 512L318 779M512 512L198 410M512 512L826 410M512 512L512 512"/></g>
+    <g stroke-width="26">
+      <path d="M512 182A330 330 0 0 1 826 410" stroke="#4ade80"/>
+      <path d="M826 410A330 330 0 0 1 706 779" stroke="#fbbf24"/>
+      <path d="M706 779A330 330 0 0 1 318 779" stroke="#f1f1f1"/>
+      <path d="M318 779A330 330 0 0 1 198 410" stroke="#38bdf8"/>
+      <path d="M198 410A330 330 0 0 1 512 182" stroke="#f87171"/>
+    </g>
+    <circle cx="512" cy="512" r="190" fill="#1b1d22" stroke="#e36fb0" stroke-width="10"/>
+    <!-- 이궁 괘(☲): 글꼴에 기대지 않게 도형으로 -->
+    <g stroke="#e9c46a" stroke-width="34"><path d="M422 432H602M422 512H486M538 512H602M422 592H602"/></g>
+  </g>
+</svg>

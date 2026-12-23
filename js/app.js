@@ -43,6 +43,9 @@
       });
     });
   });
+  function validInput(v) {
+    return !isNaN(v.h) && v.y >= 1900 && v.y <= 2049 && validYmd([v.y, v.m, v.d], v.calendar === 'lunar');
+  }
   function readForm() {
     var fd = new FormData(form);
     var date = readYmd('date');
@@ -325,8 +328,7 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var v = readForm();
-    if (isNaN(v.h)) return;
-    if (v.y < 1900 || v.y > 2049 || !validYmd([v.y, v.m, v.d], v.calendar === 'lunar')) { showError(''); return; }
+    if (!validInput(v)) { showError(''); return; }
     run(v);
   });
   // 대운과 소운은 같은 나이를 가리키게 함: 소운을 고르면 그 나이의 대운으로, 대운을 고르면 그 기간의 소운으로 맞춤
@@ -368,6 +370,72 @@
     renderTonggi(state.result);
   });
 
+  // ------------------------------------------------------------ 명반 저장 목록 (이 기기에만)
+  // 앱에서는 기기가 웹 저장 공간을 비울 수 있어서 앱 저장소(Preferences)에도 같이 둠
+  var SAVED = 'gimun.saved';
+  function prefs() { var c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.Preferences; }
+  function readSaved() {
+    try { var a = JSON.parse(localStorage.getItem(SAVED)); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeSaved(list) {
+    var s = JSON.stringify(list);
+    try { localStorage.setItem(SAVED, s); } catch (e) { return false; }
+    if (prefs()) prefs().set({ key: SAVED, value: s });
+    return true;
+  }
+  function sameChart(a, b) {
+    return ['name', 'gender', 'calendar', 'leapMonth', 'y', 'm', 'd', 'h', 'mi'].every(function (k) { return a[k] === b[k]; });
+  }
+  function savedDate(v) {
+    return v.y + '-' + (v.leapMonth && v.calendar === 'lunar' ? t('윤{0}월', v.m) : pad(v.m)) + '-' + pad(v.d) + ' ' + pad(v.h) + ':' + pad(v.mi);
+  }
+  function renderSaved() {
+    var list = readSaved(), ul = $('saved-list');
+    $('saved-panel').hidden = !list.length;
+    $('saved-count').textContent = '(' + list.length + ')';
+    ul.innerHTML = '';
+    list.forEach(function (v, i) {
+      var li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button');
+      open.type = del.type = 'button';
+      open.className = 'open';
+      open.innerHTML = '<b>' + esc(v.name || t('이름 없음')) + '</b> <span>' + t(v.gender === 'M' ? '남' : '여') + ' · ' + t(v.calendar === 'lunar' ? '음력' : '양력') + ' ' + esc(savedDate(v)) + '</span>';
+      open.addEventListener('click', function () {
+        fillForm(v);
+        run(readForm());
+        $('saved-panel').open = false;
+        window.scrollTo(0, 0);
+      });
+      del.className = 'del';
+      del.textContent = t('지우기');
+      del.addEventListener('click', function () {
+        if (!window.confirm(t('{0} 명반을 지울까요?', v.name || t('이름 없음')))) return;
+        var now = readSaved();
+        now.splice(i, 1);
+        writeSaved(now);
+        renderSaved();
+      });
+      li.appendChild(open); li.appendChild(del); ul.appendChild(li);
+    });
+  }
+  var saveTimer = null;
+  $('save-chart').addEventListener('click', function () {
+    var v = readForm(), btn = $('save-chart');
+    if (!validInput(v)) { showError(''); return; }
+    run(v);
+    if (!$('form-error').hidden) return;
+    delete v.today; // 작성일은 열 때의 날짜를 씀
+    var list = readSaved().filter(function (x) { return !sameChart(x, v); });
+    list.unshift(v);
+    btn.textContent = t(writeSaved(list) ? '저장했습니다' : '저장할 수 없습니다');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { btn.textContent = t('명반 저장'); }, 1500);
+    renderSaved();
+  });
+  renderSaved();
+  if (prefs() && !readSaved().length) prefs().get({ key: SAVED }).then(function (x) {
+    if (x && x.value) { try { localStorage.setItem(SAVED, x.value); } catch (e) { return; } renderSaved(); }
+  });
+
   // ------------------------------------------------------------ 언어
   function setLang(l) {
     // 예시 이름은 언어에 맞게 바꾸고, 직접 넣은 이름은 그대로 둠
@@ -378,6 +446,7 @@
     if (shown) state.result.input.name = t('예시');
     $('lang-seg').querySelector('[value=' + I18N.get() + ']').checked = true;
     $('form-error').hidden = true;
+    renderSaved();
     if (state.result) { renderSelects(state.result, true); renderAll(); renderRules(); }
   }
   $('lang-seg').addEventListener('change', function (e) {

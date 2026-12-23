@@ -60,6 +60,15 @@ option { background: #fff; color: var(--ink); }
 .options { padding-bottom: 4px; }
 .primary { font: inherit; font-weight: 600; padding: 8px 18px; border: 0; border-radius: 8px; background: #e9c46a; color: #3b2a00; cursor: pointer; }
 .primary:hover { background: #ddb44f; }
+.secondary { font: inherit; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; }
+.saved summary { cursor: pointer; font-weight: 600; }
+.saved ul { list-style: none; margin: 8px 0; padding: 0; }
+.saved li { display: flex; gap: 8px; align-items: stretch; border-top: 1px solid var(--line); padding: 4px 0; }
+.saved button { font: inherit; border: 0; background: none; color: var(--ink); cursor: pointer; padding: 10px 8px; border-radius: 6px; }
+.saved .open { flex: 1; text-align: left; }
+.saved .open:hover { background: var(--sel); }
+.saved .open span { color: var(--muted); }
+.saved .del { color: var(--red); }
 
 /* 상단 인적사항 */
 .header-panel { font-family: var(--font-hanja); }
@@ -228,3 +237,21 @@ option { background: #fff; color: var(--ink); }
 .palace.sg-both { background: linear-gradient(135deg, #e7f7ec 50%, #f3ecff 50%); }
 .ss-sge { background: #16a34a; } .ss-sgh { background: #7c3aed; }
 .geju-刑局 { color: #b45309; }
+
+/* 휴대폰·태블릿: 화면 가장자리(노치·홈 막대)를 피하고, 손가락으로 누르기 좋게 */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+body { padding: 0 var(--sar) var(--sab) var(--sal); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.topbar { padding-top: calc(12px + var(--sat)); }
+@media (pointer: coarse) {
+  .field input[type=text], .field input[type=time], select { font-size: 16px; min-height: 40px; } /* 16px 보다 작으면 아이폰이 화면을 확대함 */
+  .field .ymd input { width: 44px; } .field .ymd input.y { width: 62px; }
+  .seg label { padding: 10px; }
+  .primary, .secondary { min-height: 44px; }
+}
+/* 앱에서는 작업 메모(계산 규칙과 확인할 점)를 숨김: app/build-www.js 가 in-app 을 붙임 */
+.in-app .rules { display: none; }
