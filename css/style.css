@@ -69,6 +69,7 @@ option { background: #fff; color: var(--ink); }
 .saved .open:hover { background: var(--sel); }
 .saved .open span { color: var(--muted); }
 .saved .del { color: var(--red); }
+.saved .del.sure { background: var(--red); color: #fff; }
 
 /* 상단 인적사항 */
 .header-panel { font-family: var(--font-hanja); }

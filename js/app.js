@@ -408,7 +408,13 @@
       del.className = 'del';
       del.textContent = t('지우기');
       del.addEventListener('click', function () {
-        if (!window.confirm(t('{0} 명반을 지울까요?', v.name || t('이름 없음')))) return;
+        // 확인 창은 막히는 곳이 있어서, 한 번 더 누르면 지우는 방식으로 함
+        if (!del.classList.contains('sure')) {
+          del.classList.add('sure');
+          del.textContent = t('한 번 더 누르면 지움');
+          setTimeout(function () { del.classList.remove('sure'); del.textContent = t('지우기'); }, 3000);
+          return;
+        }
         var now = readSaved();
         now.splice(i, 1);
         writeSaved(now);
