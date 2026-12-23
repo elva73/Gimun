@@ -586,20 +586,62 @@
     // 천반만 볼 때 넣은 我(지반수)는 지반수로 판단
     if (withSelf) marks[SELF] = strengthMark(result, result.shi, 'earth').marks;
     // 칸별 강약을 OXO 합계로 다시 매김 (흐름에서 같은 순위일 때 씀)
-    SECTORS.forEach(function (s2) {
-      var sc = 0;
-      sectors[s2].forEach(function (it) { marks[it.palace].forEach(function (v) { if (v) sc++; }); });
-      strength[s2].score = sc;
-      strength[s2].label = sc >= 3 ? '强' : (sc >= 1 ? '平' : '弱');
-    });
+    var scores = sectorScores(sectors, marks);
+    SECTORS.forEach(function (s2) { strength[s2].score = scores[s2].score; strength[s2].label = scores[s2].label; });
     // 홍국수 묶음: 세 수가 이 반에 모두 있으면 묶음 (三刑 二三九, 三殺 五七九)
-    var numGroups = NUM_GROUPS.map(function (g) {
-      var palaces = [];
-      vis.forEach(function (q2) { if (g.nums.indexOf(result.palaces[q2][band]) >= 0) palaces.push(q2); });
-      var all = g.nums.every(function (n) { return palaces.some(function (q3) { return result.palaces[q3][band] === n; }); });
-      return { name: g.name, nums: g.nums, palaces: palaces, numBased: true, complete: all, band: band };
-    }).filter(function (g) { return g.complete; });
+    var numGroups = numGroupsOf(vis.map(function (q2) { return { palace: q2, num: result.palaces[q2][band] }; }), band);
     return { visible: vis, sectors: sectors, strength: strength, relations: rels, chong: chong, marks: marks, markWhy: markWhy, numGroups: numGroups, flows: flows(result, band, sectors, strength) };
+  }
+
+  // 칸별 O 개수와 强·平·弱
+  function sectorScores(sectors, marks) {
+    var out = {};
+    SECTORS.forEach(function (s) {
+      var sc = 0;
+      sectors[s].forEach(function (it) { marks[it.palace].forEach(function (v) { if (v) sc++; }); });
+      out[s] = { score: sc, label: sc >= 3 ? '强' : (sc >= 1 ? '平' : '弱') };
+    });
+    return out;
+  }
+  // items: [{ palace, num }] 가운데 세 수가 모두 있는 묶음
+  function numGroupsOf(items, band) {
+    return NUM_GROUPS.map(function (g) {
+      var hit = items.filter(function (it) { return g.nums.indexOf(it.num) >= 0; });
+      var all = g.nums.every(function (n) { return hit.some(function (it) { return it.num === n; }); });
+      return { name: g.name, nums: g.nums, palaces: hit.map(function (it) { return it.palace; }), numBased: true, complete: all, band: band };
+    }).filter(function (g) { return g.complete; });
+  }
+
+  // 대운·소운 통기도 (사용자 지정): 45세까지는 지반, 46세부터는 천반.
+  // 그 나이의 대운궁·소운궁 수가 자기 육친 칸으로 들어오고, 그 칸에 있던 수는 지워진 것(struck)으로 표시함.
+  // 천반의 我(내 지반수)는 지우지 않음. 흐름과 묶음은 들어온 수와 지워지지 않은 수로 다시 봄.
+  // which: 'both' | 'daeun' | 'soun'. 들어온 수는 궁 번호 대신 11(대운), 12(소운) 로 부름.
+  function luckTonggi(result, age, which) {
+    var band = age <= 45 ? 'earth' : 'heaven';
+    var natal = tonggi(result, band, false, true);
+    var dl = palaceLuckAt(result, age), incoming = [];
+    if (which !== 'soun') incoming.push({ palace: 11, from: dl.palace, labels: ['大運'] });
+    if (which !== 'daeun') {
+      var sp = smallLuckPalace(age, result.smallLuck);
+      if (incoming.length && incoming[0].from === sp) incoming[0].labels.push('小運');
+      else incoming.push({ palace: 12, from: sp, labels: ['小運'] });
+    }
+    var sectors = {}, struck = {}, marks = {};
+    SECTORS.forEach(function (s) { sectors[s] = natal.sectors[s].slice(); struck[s] = []; });
+    Object.keys(natal.marks).forEach(function (p) { marks[p] = natal.marks[p]; });
+    incoming.forEach(function (it) {
+      it.num = result.palaces[it.from][band];
+      it.yang = isYang(it.num);
+      it.sector = liuqinSector(result.shiNum, it.num);
+      it.luck = true;
+      marks[it.palace] = strengthMark(result, it.from, band).marks;
+      struck[it.sector] = struck[it.sector].concat(sectors[it.sector].filter(function (o) { return !o.self && !o.luck; }));
+      sectors[it.sector] = sectors[it.sector].filter(function (o) { return o.self || o.luck; }).concat(it);
+    });
+    var strength = sectorScores(sectors, marks), live = [];
+    SECTORS.forEach(function (s) { live = live.concat(sectors[s].filter(function (o) { return !o.self; })); });
+    return { age: age, band: band, daeun: dl, incoming: incoming, sectors: sectors, struck: struck, marks: marks, strength: strength,
+      numGroups: numGroupsOf(live, band), flows: flows(result, band, sectors, strength) };
   }
 
   // 통기 흐름: 모든 수는 한 곳으로만 갑니다 (사용자 지정).
@@ -846,6 +888,8 @@
     { ok: false, text: 'OXO ①에서 네 모퉁이 궁을 寅巳申亥 오행으로 보는 것은 확인값에서 추정' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
     { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
+    { ok: true, text: '대운·소운 통기도: 45세까지 지반, 46세부터 천반. 대운궁·소운궁의 수가 자기 육친 칸으로 들어오고 그 칸의 원래 수는 선을 그음 (사용자 지정)' },
+    { ok: false, text: '대운·소운 통기도의 흐름은 들어온 수와 선을 긋지 않은 수로 다시 계산. 들어온 수의 강약은 온 궁에서의 강약' },
     { ok: true, text: '중궁 격국 5국 분류표: 刑 1·4 2·3 5·5 5·10 6·9 7·8 / 元 1·6 2·5 3·4 7·10 8·9 / 沖 9·3 4·8 6·2 1·7 과 1·1 4·4 6·6 7·7 9·9 / 그 밖의 상생·같은 오행 和, 상극 戰. 지반 5 예외 2·8 沖*, 3 戰*, 7 元* (참고 화면 두 개와 일치)' },
     { ok: true, text: '9궁 중궁 격국(5국 분류표)과 통기도 생극(眞生·假生·眞剋·假剋)은 따로 판정. 예: 7·10 은 격국에서는 元局, 통기도에서는 眞生 (사용자 지정)' },
     { ok: false, text: '和局에서 빼는 밑줄 조합 확인 필요' },
@@ -865,7 +909,7 @@
 
   return {
     compute: function (input) { return withSeongguk(compute(input)); }, geju: geju, SELF: SELF, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
-    relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang, strengthMark: strengthMark, cheoneulList: cheoneulList,
+    relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang, strengthMark: strengthMark, luckTonggi: luckTonggi, cheoneulList: cheoneulList,
     GRID: GRID, PALACE: PALACE, HANNUM: HANNUM, SECTORS: SECTORS, TAIYI_SHORT: TAIYI_SHORT,
     GAN_KO: GAN_KO, ZHI_KO: ZHI_KO, GAN: GAN, ZHI: ZHI, RULE_NOTES: RULE_NOTES, pad: pad
   };

@@ -76,7 +76,7 @@
       <div class="two-col">
         <div class="panel">
           <div class="grid9" id="grid9"></div>
-        <div class="gwiin" id="gwiin"></div>
+          <div class="gwiin" id="gwiin"></div>
         </div>
         <div class="panel tonggi-panel">
           <h2>通氣圖</h2>
@@ -113,6 +113,21 @@
               <li>假剋 : 陽이 陰을 剋하거나 陰이 陽을 剋</li>
             </ol>
           </div>
+        </div>
+        <div class="panel tonggi-panel luck-panel">
+          <h2>大運 · 小運 通氣圖</h2>
+          <div class="luck-bar">
+            <label>대운 <select id="luck-daeun"></select></label>
+            <label>소운 <select id="luck-soun"></select></label>
+          </div>
+          <div class="seg band-seg" id="luck-seg">
+            <label><input type="radio" name="luck" value="both" checked> 대운 + 소운</label>
+            <label><input type="radio" name="luck" value="daeun"> 대운만</label>
+            <label><input type="radio" name="luck" value="soun"> 소운만</label>
+          </div>
+          <svg id="luck-tonggi" viewBox="0 0 560 560" role="img" aria-label="대운·소운 통기도"></svg>
+          <div class="luck-note" id="luck-note"></div>
+          <div class="flow-legend"><span style="color:#fbbf24">◯ 대운</span><span style="color:#38bdf8">◯ 소운</span><span style="color:#f87171">╱ 선을 그은 수: 운의 수가 들어와 바뀐 원래 수</span></div>
         </div>
       </div>
 

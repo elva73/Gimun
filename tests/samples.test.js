@@ -228,5 +228,28 @@ check('伏吟과 1993-09-17 국 (陰遁 白露 中元 三局)', () => {
   const s = mk(2000, 2, 11, 8, 36), t = mk(1973, 5, 4, 21, 0);
   assert.deepStrictEqual([s.fuyinAll, fu(s, 'num'), t.fuyinAll, fu(t, 'stem'), fu(t, 'num')], [true, '49', false, '', '27']);
 });
+check('대운·소운 통기도 (1973-05-04 21:00)', () => {
+  const at = (age, which) => {
+    const d = H.luckTonggi(b, age, which || 'both');
+    return [d.band, d.incoming.map(i => i.labels.join('') + H.PALACE[i.from] + i.num + i.sector + d.marks[i.palace].map(v => v ? 'O' : 'X').join('') + '/' + d.struck[i.sector].map(o => o.num).join(',')).join(' ')];
+  };
+  const soun = age => H.smallLuckPalace(age, b.smallLuck);
+  for (const age of [1, 20, 41, 45, 46, 54, 75, 90]) {
+    const d = H.luckTonggi(b, age, 'both'), band = age <= 45 ? 'earth' : 'heaven';
+    assert.strictEqual(d.band, band);
+    assert.strictEqual(d.incoming[0].from, H.palaceLuckAt(b, age).palace);
+    assert.strictEqual(d.incoming[d.incoming.length - 1].from, soun(age));
+    for (const i of d.incoming) {
+      assert.strictEqual(i.num, b.palaces[i.from][band]);
+      assert.ok(d.sectors[i.sector].includes(i));
+      // 들어온 칸의 원래 수는 모두 선을 긋고, 我(내 지반수)만 남음
+      assert.ok(d.sectors[i.sector].every(o => o.luck || o.self));
+      const natal = H.tonggi(b, band, false, true).sectors[i.sector].filter(o => !o.self).map(o => o.num);
+      assert.deepStrictEqual(d.struck[i.sector].map(o => o.num), natal);
+    }
+  }
+  assert.deepStrictEqual(at(41, 'daeun'), ['earth', '大運離10孫OXO/5']);
+  assert.deepStrictEqual(at(54, 'daeun'), ['heaven', '大運離6官XXX/1']);
+});
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
