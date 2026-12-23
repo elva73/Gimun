@@ -173,6 +173,8 @@ check('월령 득령은 旺·相뿐', () => {
   [[1966, 6, 25, 4], '巽驚體癸柱乙天28|||六儀擊刑|胎養 離死氣丁心辛地23|亡|馬||胞 坤生害庚蓬己武21||華||死墓 震傷歸己芮戊直20|劫年|||生 兌開命壬任癸虎25||||病 艮休魂辛英壬蛇24|||空天乙|浴帶 坎景德乙輔庚陰22||年|空|冠 乾杜宜戊沖丁合26|馬華|劫||旺衰 中||亡|天馬|'],
   [[2014, 9, 4, 8], '巽杜害丙英辛蛇23|||天乙|死墓 離傷命癸芮丙直27||||病 坤驚體戊柱癸天25|||空|旺衰 震開宜辛輔壬陰24|馬年|馬年||胞 兌景氣己心戊地20|||空|冠 艮死德壬沖乙合28||||胎養 坎生魂乙任丁虎26|||天馬|生 乾休歸丁蓬己武21|亡華|亡華|日祿|浴帶 中|劫|劫||'],
   [[1989, 10, 27, 8], '巽死歸癸心丙蛇27||華|六儀擊刑|胎養 離景德己蓬庚直22|劫年|馬||胞 坤休宜辛任戊天20|馬|亡||死墓 震生體壬柱乙陰28||||生 兌驚魂乙沖壬地24||年||病 艮開命戊芮辛合23|華|劫|空|浴帶 坎杜氣庚英己虎21|||空天馬|冠 乾傷害丙輔癸武25||||旺衰 中||||'],
+  // 1993-09-17 인시: 사용자가 올린 전반 복음국 화면 (陰遁 白露 中元 三局)
+  [[1993, 9, 17, 4], '巽杜魂乙輔乙武28|||總空|帶冠 離傷宜辛英辛虎23|馬年|馬年|六儀擊刑|旺 坤驚德己芮己合21|亡|亡|天馬六儀擊刑|衰病 震開命戊沖戊地20|||六儀擊刑|浴 兌景歸癸柱癸陰25|||日祿|死 艮死體壬任壬天24|華|華||生養 坎生害庚蓬庚直22||||胎 乾休氣丁心丁蛇26|劫|劫||墓胞 中|||天乙|'],
 ].forEach(([[y, m, d, h], chart]) => check('수업자료 명반 ' + y + ' 아홉 궁 글자', () => {
   const r = H.compute({ gender: 'F', calendar: 'solar', y, m, d, h, mi: 0, today: { y: 2025, m: 9, d: 1 }, juMethod: 'zhirun' });
   for (const want of chart.split(' ')) {
@@ -217,6 +219,14 @@ check('천을귀인 대조표·복성·천덕·년주 공망·鬼假', () => {
   assert.deepStrictEqual(day.map(x => [x.zhi, x.palace, x.weak.join(''), x.strong.join('')]), [['丑', 8, '', ''], ['未', 2, '', '父']]);
   const gui = q => Object.keys(q.signs).filter(p => q.signs[p].guiga).join('');
   assert.deepStrictEqual([mk(2017, 3, 10, 14), mk(1966, 6, 25, 4), mk(2014, 9, 4, 8), mk(1989, 10, 27, 8)].map(gui), ['', '9', '', '']);
+});
+check('伏吟과 1993-09-17 국 (陰遁 白露 中元 三局)', () => {
+  const mk = (y, m, d, h, mi) => H.compute({ gender: 'M', calendar: 'solar', y, m, d, h, mi, today });
+  const fu = (r, k) => Object.keys(r.signs).filter(p => r.signs[p].fuyin[k]).join('');
+  const r = mk(1993, 9, 17, 4, 0);
+  assert.deepStrictEqual([r.ju.yang, r.ju.term, r.ju.yuan, r.ju.num, r.fuyinAll, fu(r, 'stem'), fu(r, 'num')], [false, '白露', '中元', 3, true, '12346789', '']);
+  const s = mk(2000, 2, 11, 8, 36), t = mk(1973, 5, 4, 21, 0);
+  assert.deepStrictEqual([s.fuyinAll, fu(s, 'num'), t.fuyinAll, fu(t, 'stem'), fu(t, 'num')], [true, '49', false, '', '27']);
 });
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);

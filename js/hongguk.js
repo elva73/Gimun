@@ -160,7 +160,7 @@
   }
 
   // 置閏法(초신접기): 상원 부두일마다 15일 단위로 절기를 배정하고,
-  // 芒種·大雪 에서 초신이 9일을 넘으면 같은 절기를 한 번 더(윤국) 씁니다.
+  // 芒種·大雪 에서 초신이 9일 이상이면 같은 절기를 한 번 더(윤국) 씁니다.
   function juZhirun(dayNo, year) {
     var terms = solarTerms(year - 9, year + 1);
     // 시작점: 9년 전 근처의 상원 부두일
@@ -177,7 +177,7 @@
     while (U + 15 <= dayNo) {
       var cur = terms[ti];
       var chao = cur.dayNo - U; // 초신 일수 (+ 이면 부두가 절기보다 앞섬)
-      if (!isLeap && (cur.name === '芒種' || cur.name === '大雪') && chao > 9) {
+      if (!isLeap && (cur.name === '芒種' || cur.name === '大雪') && chao >= 9) {
         leapNext = true;
       }
       U += 15;
@@ -726,7 +726,7 @@
   var STAGE_START = { 1: '申', 6: '卯', 7: '寅', 2: '酉', 3: '亥', 8: '午', 9: '巳', 4: '子', 5: '寅', 10: '酉' };
   function palaceSigns(r) {
     var out = {}, p;
-    for (p = 1; p <= 9; p++) out[p] = { year: '', day: '', extra: [], stages: '', gyeokhyeong: false, gwiin: [], guiga: false };
+    for (p = 1; p <= 9; p++) out[p] = { year: '', day: '', extra: [], stages: '', gyeokhyeong: false, gwiin: [], guiga: false, fuyin: { num: false, stem: false } };
     function byNumber(z) {
       for (var q = 1; q <= 9; q++) if (r.palaces[q].earth === ZHI_HONG[z]) return out[q];
       return null; // 이 명반 지반에 없는 수
@@ -752,6 +752,11 @@
     if (ZHI.indexOf(td) >= 0) out[ZHI_PALACE[td]].gwiin.push('天德');
     else for (p = 1; p <= 9; p++) if (r.palaces[p].earthStem === (td === '甲' ? r.yanju.leadStem : td)) out[p].gwiin.push('天德');
     kongwang(r.pillars.year).palaces.forEach(function (q) { out[q].gwiin.push('歲空'); });
+    // 伏吟: 천반수와 지반수가 같으면 수리 복음, 천반·지반 천간(기의)이 같으면 천간 복음 (중궁은 천반 기의가 없어 수리만)
+    for (p = 1; p <= 9; p++) {
+      out[p].fuyin.num = r.palaces[p].heaven === r.palaces[p].earth;
+      out[p].fuyin.stem = p !== 5 && r.palaces[p].heavenStem === r.palaces[p].earthStem;
+    }
     // 鬼假: 死門 + 천반 丁·己·癸 + 九地 (1966 수업자료 명반 離궁과 일치)
     for (p = 1; p <= 9; p++) out[p].guiga = p !== 5 && r.palaces[p].hongDoor === '死' && '丁己癸'.indexOf(r.palaces[p].heavenStem) >= 0 && r.palaces[p].god === '九地';
     var start = ZHI.indexOf(STAGE_START[r.shiNum]), dir = isYang(r.shiNum) ? 1 : -1;
@@ -824,7 +829,8 @@
     { ok: true, text: '홍국수: 천간 합·지지 합을 9로 나눈 나머지를 중궁에, 천반은 낙서 역행·지반은 순행으로 1씩 더함' },
     { ok: true, text: '世궁 = 일지가 있는 궁, 육친은 世궁 지반수 기준 (官은 음양 다름, 鬼는 같음)' },
     { ok: true, text: '궁별 대운: 世궁에서 1~45세는 지반수만큼 순행, 46~90세는 천반수만큼 역행 (10은 빠진 수로 계산)' },
-    { ok: true, text: '국: 置閏법, 부두일 지지로 상·중·하원' },
+    { ok: true, text: '국: 置閏법, 부두일 지지로 상·중·하원. 芒種·大雪 에서 초신이 9일 이상이면 윤국 (1993-09-17 참고 화면으로 확인)' },
+    { ok: true, text: '伏吟: 천반·지반 천간이 같은 궁. 數伏: 천반수와 지반수가 같은 궁. 여덟 궁의 천간이 모두 같으면 全般 伏吟局 (사용자 지정)' },
     { ok: true, text: '생기·천의·절체…: 중궁 지반수 궁의 괘에서 一上 二中 三下 변효' },
     { ok: false, text: '생기 기준이 중궁 지반수 5일 때: 巽궁으로 가정' },
     { ok: true, text: '소운: 국수 궁을 甲子년 자리로 두고 그 해 간지까지 양둔 순행·음둔 역행 (참고 화면 세 개와 일치)' },
@@ -853,6 +859,7 @@
   function withSeongguk(result) {
     result.seongguk = { earth: seongguk(result, 'earth'), heaven: seongguk(result, 'heaven') };
     result.signs = palaceSigns(result);
+    result.fuyinAll = [1, 2, 3, 4, 6, 7, 8, 9].every(function (q) { return result.signs[q].fuyin.stem; }); // 전반 복음국
     return result;
   }
 

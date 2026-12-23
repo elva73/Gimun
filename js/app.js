@@ -93,7 +93,7 @@
       '地盤 ' + hn.branchNums.join('+') + ' = ' + hn.branchSum + ' → <b>' + H.HANNUM[hn.earthCenter] + '</b><br>' +
       '世 : ' + H.PALACE[r.shi] + '宮 (日支 ' + r.pillars.day[1] + ')</div>' +
       '</div>' +
-      '<div class="ju-line">三元局 : ' + (r.ju.yang ? '陽遁' : '陰遁') + ' ' + (r.ju.leap ? '閏' : '') + r.ju.term + ' ' + r.ju.yuan + ' ' + H.HANNUM[r.ju.num] + '局' +
+      '<div class="ju-line">三元局 : ' + (r.ju.yang ? '陽遁' : '陰遁') + ' ' + (r.ju.leap ? '閏' : '') + r.ju.term + ' ' + r.ju.yuan + ' ' + H.HANNUM[r.ju.num] + '局' + (r.fuyinAll ? ' <b class="x-fu">全般 伏吟局</b>' : '') +
       ' <small style="color:#6b7280">(' + r.ju.method + ', 時局 旬首 ' + r.yanju.leadStem + ', 直符 天' + r.yanju.dutyStar + ', 直使 ' + r.yanju.dutyDoor + '門)</small></div>';
     $('header-panel').innerHTML = html;
   }
@@ -171,7 +171,7 @@
           html += '<div class="p-body"><div><div class="p-row"><span class="small" title="홍국 팔문">' + c.hongDoor + '</span>' + numBox(c.heaven) + oxo('heaven') + '<span class="stem">' + c.heavenStem + '</span><span class="small">' + c.star + '</span></div>' +
             '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + oxo('earth') + '<span class="stem">' + c.earthStem + '</span><span class="god">' + (c.god === '直符' ? '直' : c.god.slice(-1)) + '</span></div></div>' + side + '</div>';
         }
-        html += '<div class="p-ext">' + sg.extra.map(function (x) { return '<span class="x-' + (x.indexOf('空') >= 0 ? 'kong' : 'gil') + '">' + x + '</span>'; }).join('') + sg.gwiin.map(function (x) { return '<span class="x-' + (x === '歲空' ? 'kong' : 'gwi') + '">' + x + '</span>'; }).join('') + (sg.gyeokhyeong ? '<span class="x-hyeong">六儀擊刑</span>' : '') + (sg.guiga ? '<span class="x-hyeong">鬼假</span>' : '') + '</div>';
+        html += '<div class="p-ext">' + sg.extra.map(function (x) { return '<span class="x-' + (x.indexOf('空') >= 0 ? 'kong' : 'gil') + '">' + x + '</span>'; }).join('') + sg.gwiin.map(function (x) { return '<span class="x-' + (x === '歲空' ? 'kong' : 'gwi') + '">' + x + '</span>'; }).join('') + (sg.gyeokhyeong ? '<span class="x-hyeong">六儀擊刑</span>' : '') + (sg.guiga ? '<span class="x-hyeong">鬼假</span>' : '') + (sg.fuyin.stem ? '<span class="x-fu">伏吟</span>' : '') + (sg.fuyin.num ? '<span class="x-fu">數伏</span>' : '') + '</div>';
         html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="stages" title="십이운성">' + sg.stages + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
           '<div class="p-sub"><span title="태을구성">' + c.taieul + '</span>' + (c.door ? '<span title="연국 시가팔문">時家 ' + c.door + '門</span>' : '') + '</div>' +
           '<div class="p-name">' + PALACE_INFO[p] + (sgE ? ' <span class="ss ss-sge">地成局</span>' : '') + (sgH ? ' <span class="ss ss-sgh">天成局</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
