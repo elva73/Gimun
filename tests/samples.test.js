@@ -146,11 +146,12 @@ check('강약 OXO 확인값 (2000-02-11 08:36, 2015-09-27 06:30, 1973-05-04 21:0
   };
   assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '乾'), 'OXO');
   assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '巽'), 'OXX'); // 木월령에 水는 설기
-  for (const [band, pal, v] of [['earth', '坤', 'OOO'], ['heaven', '坤', 'OOO'], ['earth', '兌', 'OOO'], ['heaven', '兌', 'OOO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX'], ['earth', '震', 'XXX'], ['heaven', '中', 'XXO'], ['heaven', '離', 'OXX']])
+  // 2015 중궁은 6·2 라 四·九 의 ②는 X (전에 받은 값 OOO 는 이 규칙으로 바뀜)
+  for (const [band, pal, v] of [['earth', '坤', 'OXO'], ['heaven', '坤', 'OXO'], ['earth', '兌', 'OXO'], ['heaven', '兌', 'OXO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX'], ['earth', '震', 'XXX'], ['heaven', '中', 'XXO'], ['heaven', '離', 'OXX']])
     assert.strictEqual(ox(2015, 9, 27, 6, 30, band, pal), v, band + pal);
-  // 1973: 사용자가 알려 준 값. 坎 천반 四는 처음 OXX, 뒤에 XOO 로 정정
+  // 1973: 사용자가 알려 준 값. ②는 중궁 두 숫자와 모두 비교 (사용자가 고른 규칙). 그래서 坎 천반 四는 XXO
   for (const [band, pal, v] of [['earth', '坎', 'XXX'], ['earth', '乾', 'XXX'], ['heaven', '震', 'OXX'], ['heaven', '艮', 'OXX'],
-    ['earth', '巽', 'OXO'], ['heaven', '中', 'OXO'], ['earth', '艮', 'XXO'], ['heaven', '乾', 'XXO'], ['heaven', '坎', 'XOO'], ['earth', '中', 'XXX'], ['heaven', '巽', 'XXX']])
+    ['earth', '巽', 'OXO'], ['heaven', '中', 'OXO'], ['earth', '艮', 'XXO'], ['heaven', '乾', 'XXO'], ['heaven', '坎', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '巽', 'XXX']])
     assert.strictEqual(ox(1973, 5, 4, 21, 0, band, pal), v, '1973 ' + band + pal);
 });
 // 사용자가 준 월령 표와 사례
