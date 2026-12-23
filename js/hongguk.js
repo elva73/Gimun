@@ -710,9 +710,15 @@
   // 삼합국마다 [劫殺, 驛馬, 亡身, 年殺, 華蓋]
   var SAMHAP = { '申子辰': '巳寅亥酉辰', '寅午戌': '亥申巳卯戌', '巳酉丑': '寅亥申午丑', '亥卯未': '申巳寅子未' };
   var ILROK = { '甲': '寅', '乙': '卯', '丙': '巳', '丁': '午', '戊': '巳', '己': '午', '庚': '申', '辛': '酉', '壬': '亥', '癸': '子' };
-  // 天乙貴人 [낮 卯~申시, 밤]. 庚일은 丑·未 지지 자리 궁(艮·坤)에 둘 다 표시 (사용자 지정)
+  // 天乙貴人 [낮 卯~申시, 밤]. 庚일은 수업자료 명반에 표시가 없음
   var CHEONEUL = { '甲': '未丑', '乙': '申子', '丙': '酉亥', '丁': '亥酉', '戊': '丑未', '己': '子申', '辛': '寅午', '壬': '卯巳', '癸': '巳卯' };
   var CHEONMA = { '寅': '午', '申': '午', '卯': '申', '酉': '申', '辰': '戌', '戌': '戌', '巳': '子', '亥': '子', '午': '寅', '子': '寅', '未': '辰', '丑': '辰' };
+  // 天乙貴人 직접 대조표 (사용자 지정): 日干·年干 의 두 지지 자리 궁에 모두 표시
+  var CHEONEUL_ZHI = { '甲': '丑未', '戊': '丑未', '庚': '丑未', '乙': '子申', '己': '子申', '丙': '亥酉', '丁': '亥酉', '壬': '卯巳', '癸': '卯巳', '辛': '午寅' };
+  // 福星貴人 (日干 → 지지)
+  var BOKSEONG = { '甲': '寅子', '丙': '寅子', '乙': '卯丑', '癸': '卯丑', '戊': '申', '己': '未', '丁': '亥', '庚': '午', '辛': '巳', '壬': '辰' };
+  // 天德貴人 (月支 → 천간 또는 지지). 천간이면 그 글자가 지반 기의로 놓인 궁, 甲 은 時旬首 기의로 찾음
+  var CHEONDEOK = { '寅': '丁', '卯': '申', '辰': '壬', '巳': '辛', '午': '亥', '未': '甲', '申': '癸', '酉': '寅', '戌': '丙', '亥': '乙', '子': '巳', '丑': '庚' };
   // 六儀擊刑: 천반 기의가 이 궁에 있을 때
   var GYEOKHYEONG = { 3: '戊', 2: '己', 8: '庚', 9: '辛', 4: '壬癸' };
   // 십이운성: 世궁 지반수를 천간으로 보고(양 순행, 음 역행) 長生 지지에서 시작
@@ -720,7 +726,7 @@
   var STAGE_START = { 1: '申', 6: '卯', 7: '寅', 2: '酉', 3: '亥', 8: '午', 9: '巳', 4: '子', 5: '寅', 10: '酉' };
   function palaceSigns(r) {
     var out = {}, p;
-    for (p = 1; p <= 9; p++) out[p] = { year: '', day: '', extra: [], stages: '', gyeokhyeong: false };
+    for (p = 1; p <= 9; p++) out[p] = { year: '', day: '', extra: [], stages: '', gyeokhyeong: false, gwiin: [], guiga: false };
     function byNumber(z) {
       for (var q = 1; q <= 9; q++) if (r.palaces[q].earth === ZHI_HONG[z]) return out[q];
       return null; // 이 명반 지반에 없는 수
@@ -734,13 +740,38 @@
     function extra(z, name) { var o = z && byNumber(z); if (o) o.extra.push(name); }
     var night = '卯辰巳午未申'.indexOf(r.pillars.hour[1]) < 0 ? 1 : 0, dg = r.pillars.day[0];
     extra(CHEONEUL[dg] && CHEONEUL[dg][night], '天乙');
-    if (dg === '庚') '丑未'.split('').forEach(function (z) { out[ZHI_PALACE[z]].extra.push('天乙'); });
     extra(ILROK[dg], '日祿');
     extra(CHEONMA[r.pillars.month[1]], '天馬');
+    function atZhi(zs) { // 지지들의 자리 궁 (같은 궁은 한 번만)
+      return zs.split('').map(function (z) { return ZHI_PALACE[z]; }).filter(function (q, i, a) { return a.indexOf(q) === i; });
+    }
+    atZhi(CHEONEUL_ZHI[r.pillars.year[0]]).forEach(function (q) { out[q].gwiin.push('歲乙'); });
+    atZhi(CHEONEUL_ZHI[dg]).forEach(function (q) { out[q].gwiin.push('日乙'); });
+    atZhi(BOKSEONG[dg]).forEach(function (q) { out[q].gwiin.push('福星'); });
+    var td = CHEONDEOK[r.pillars.month[1]];
+    if (ZHI.indexOf(td) >= 0) out[ZHI_PALACE[td]].gwiin.push('天德');
+    else for (p = 1; p <= 9; p++) if (r.palaces[p].earthStem === (td === '甲' ? r.yanju.leadStem : td)) out[p].gwiin.push('天德');
+    kongwang(r.pillars.year).palaces.forEach(function (q) { out[q].gwiin.push('歲空'); });
+    // 鬼假: 死門 + 천반 丁·己·癸 + 九地 (1966 수업자료 명반 離궁과 일치)
+    for (p = 1; p <= 9; p++) out[p].guiga = p !== 5 && r.palaces[p].hongDoor === '死' && '丁己癸'.indexOf(r.palaces[p].heavenStem) >= 0 && r.palaces[p].god === '九地';
     var start = ZHI.indexOf(STAGE_START[r.shiNum]), dir = isYang(r.shiNum) ? 1 : -1;
     STAGES.split('').forEach(function (s, i) { out[ZHI_PALACE[ZHI[(start + dir * i + 12) % 12]]].stages += s; });
     for (p in GYEOKHYEONG) out[p].gyeokhyeong = GYEOKHYEONG[p].indexOf(r.palaces[p].heavenStem) >= 0;
     return out;
+  }
+
+  // 天乙貴人이 있는 궁과 힘: 공망·충(궁의 천반수와 지반수)이면 반감, 世궁이나 父가 있으면 강함 (사용자 지정)
+  function cheoneulList(r) {
+    return [['日干', r.pillars.day[0]], ['年干', r.pillars.year[0]]].map(function (b) {
+      return { base: b[0], gan: b[1], places: CHEONEUL_ZHI[b[1]].split('').map(function (z) {
+        var p = ZHI_PALACE[z], c = r.palaces[p], weak = [], strong = [];
+        if (r.kongwang.palaces.indexOf(p) >= 0) weak.push('空');
+        if (isChong(c.heaven, c.earth)) weak.push('冲');
+        if (p === r.shi) strong.push('世');
+        if (c.liuqinHeaven === '父' || c.liuqinEarth === '父') strong.push('父');
+        return { zhi: z, palace: p, weak: weak, strong: strong };
+      }) };
+    });
   }
 
   // ---------------------------------------------------------------- 삼형·삼살 (사주 지지 기준)
@@ -782,7 +813,11 @@
   var RULE_NOTES = [
     { ok: true, text: '9궁 신살: 歲(년지)·日(일지) 기준. 劫·馬·亡 은 해당 지지의 홍국수가 지반수로 있는 궁에, 年(년살)·華(화개) 는 그 지지 자리 궁에 표시 (수업자료 명반 네 장과 일치)' },
     { ok: true, text: '日祿·天馬 는 해당 지지의 홍국수가 지반수로 있는 궁, 空 은 일주 공망 지지의 궁(두 지지가 한 궁이면 總空), 六儀擊刑 은 천반 기의 기준 (수업자료와 일치)' },
-    { ok: true, text: '天乙(천을귀인): 낮(卯~申시)과 밤을 나눠 해당 지지의 홍국수가 지반수로 있는 궁에 표시 (수업자료 세 장과 일치). 庚일은 丑·未 자리인 艮·坤 궁에 표시 (사용자 지정, 1989 수업자료에는 표시 없음)' },
+    { ok: true, text: '天乙(천을귀인): 낮(卯~申시)과 밤을 나눠 해당 지지의 홍국수가 지반수로 있는 궁에 표시 (수업자료 네 장과 일치, 庚일은 표시 없음)' },
+    { ok: true, text: '日乙·歲乙: 천을귀인 대조표대로 일간·연간의 두 지지 자리 궁에 모두 표시 (사용자 지정). 天乙 표시와는 찾는 방법이 달라 자리가 다를 수 있음' },
+    { ok: false, text: '福星(일간)·天德(월지)은 일반 명리 표를 씀. 유파마다 다를 수 있고, 天德이 천간일 때 지반 기의 자리에 두는 것은 가정' },
+    { ok: true, text: '歲空: 년주 공망 지지의 궁. 空·總空 은 일주 공망' },
+    { ok: false, text: '鬼假: 死門 + 천반 丁·己·癸 + 九地 (1966 수업자료 명반과 일치, 문헌 근거는 확인 필요)' },
     { ok: true, text: '십이운성: 世궁 지반수를 천간으로 보고 양수는 순행, 음수는 역행 (수업자료 네 장과 1973 화면 일치. 1975 화면만 六을 양수처럼 순행)' },
     { ok: true, text: '십이운성에서 世가 五·十(土)일 때: 火土同法으로 五는 寅에서 순행, 十은 酉에서 역행 (사용자 확인)' },
     { ok: true, text: '통기도에 올라가는 수: 동처(年·月·日·時 지지가 있는 궁)와 중궁의 천반·지반수만 (사용자 지정, 사례 두 개와 일치)' },
@@ -823,7 +858,7 @@
 
   return {
     compute: function (input) { return withSeongguk(compute(input)); }, geju: geju, SELF: SELF, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
-    relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang, strengthMark: strengthMark,
+    relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang, strengthMark: strengthMark, cheoneulList: cheoneulList,
     GRID: GRID, PALACE: PALACE, HANNUM: HANNUM, SECTORS: SECTORS, TAIYI_SHORT: TAIYI_SHORT,
     GAN_KO: GAN_KO, ZHI_KO: ZHI_KO, GAN: GAN, ZHI: ZHI, RULE_NOTES: RULE_NOTES, pad: pad
   };
