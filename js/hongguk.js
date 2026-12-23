@@ -517,20 +517,19 @@
   var PALACE_ELEM = { 1: '水', 2: '金', 3: '木', 4: '火', 5: '土', 6: '水', 7: '金', 8: '木', 9: '火' };
   // 수마다 강약(득기) OXO. 궁 p 의 band(천반·지반) 수를 봄. 사용자 확인값은 tests/samples.test.js 에 있음
   //  ① 본궁: 궁의 오행이 나와 같거나 나를 생하면 O. 또는 같은 궁 짝 수가 같은 오행(겸왕)이거나 나를 생하면 O
-  //     또는 내가 長生하는 궁이면 O (四=辛 은 子에서 長生 → 坎궁 四 는 O)
   //  ② 중궁: 중궁의 천반수와 지반수가 둘 다 나와 같은 오행이거나 나를 생해야 O. 하나라도 극·충·설기면 X
   //     (중궁에 있는 수는 자기 자신을 빼고 짝 수와만 비교)
-  //     겸왕인 수가 월령까지 얻으면 O (2015-09-27 四·九 OOO 에서 추정)
-  //  ③ 월령: 월령이 나와 같은 오행이거나 나를 생하면 O(득령), 설기·극이면 X(실령).
-  //     득령이라도 월지가 내 墓이면 X (辰월의 四=辛)
+  //     또는 중궁 土가 金을 생할 때: 眞生인 四는 O, 假生인 九는 겸왕일 때만 O
+  //     (1973-05-04 天四 XOO·九 XXO, 2015-09-27 四·九 OOO 에서 추정)
+  //  ③ 월령: 월령이 나와 같은 오행이거나 나를 생하면 O(득령), 설기·극이면 X(실령)
   function strengthMark(result, p, band) {
     var other = band === 'heaven' ? 'earth' : 'heaven';
     var n = result.palaces[p][band], partner = result.palaces[p][other], e = elemOf(n), center = result.palaces[5];
     function helpsElem(g) { return g === e || generates(g, e); }
-    var m1 = helpsElem(PALACE_ELEM[p]) || helpsElem(elemOf(partner)) || ZHI_PALACE[STAGE_START[n]] === p;
-    var m3 = helpsElem(result.wolryeong) && stageAt(n, result.pillars.month[1]) !== '墓';
+    var m1 = helpsElem(PALACE_ELEM[p]) || helpsElem(elemOf(partner));
+    var m3 = helpsElem(result.wolryeong);
     var m2 = (p === 5 ? [partner] : [center.heaven, center.earth]).every(function (c) { return helpsElem(elemOf(c)); }) ||
-      (elemOf(partner) === e && m3);
+      (generates('土', e) && (n === 4 || elemOf(partner) === e));
     return { marks: [m1, m2, m3], why: { partner: partner, wangxiang: wangxiang(e, result.wolryeong) } };
   }
   // 통기도에 올라가는 궁: 동처(年·月·日·時 지지가 있는 궁)와 중궁. allNums 이면 아홉 궁 모두.
@@ -722,11 +721,6 @@
   // 십이운성: 世궁 지반수를 천간으로 보고(양 순행, 음 역행) 長生 지지에서 시작
   var STAGES = '生浴帶冠旺衰病死墓胞胎養';
   var STAGE_START = { 1: '申', 6: '卯', 7: '寅', 2: '酉', 3: '亥', 8: '午', 9: '巳', 4: '子', 5: '寅', 10: '酉' };
-  // 수 n 을 천간으로 볼 때 지지 z 에서의 십이운성
-  function stageAt(n, z) {
-    var d = ZHI.indexOf(z) - ZHI.indexOf(STAGE_START[n]);
-    return STAGES[((isYang(n) ? d : -d) + 12) % 12];
-  }
   function palaceSigns(r) {
     var out = {}, p;
     for (p = 1; p <= 9; p++) out[p] = { year: '', day: '', extra: [], stages: '', gyeokhyeong: false };
@@ -809,9 +803,9 @@
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
-    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁: 궁의 오행(네 모퉁이는 寅巳申亥) 또는 같은 궁 짝 수의 생·비화, 또는 내가 長生하는 궁 ②중궁: 천반수와 지반수가 둘 다 생·비화 ③월령이 나와 같은 오행이거나 나를 생함 (월지가 내 墓이면 X). 셋 다 O 면 OOO' },
+    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁: 궁의 오행(네 모퉁이는 寅巳申亥) 또는 같은 궁 짝 수의 생·비화 ②중궁: 천반수와 지반수가 둘 다 생·비화, 또는 중궁 土의 생(四는 眞生이라 O, 九는 假生이라 겸왕일 때만 O) ③월령이 나와 같은 오행이거나 나를 생함. 셋 다 O 면 OOO' },
     { ok: true, text: '월령: 立春 木, 立夏 火, 立秋 金, 立冬 水, 다음 四立 전 18일은 土 (사용자가 준 월령표). 설기·극은 실령 X' },
-    { ok: false, text: 'OXO ①·②의 세부는 확인값에서 추정. 겸왕이면서 월령을 얻은 수는 ②도 O 로 봄 (2015-09-27 四·九 OOO). 長生 궁 O 와 월지 墓 X 는 1973-05-04 坎 천반 四 OXX 에서 추정' },
+    { ok: false, text: 'OXO ①·②의 세부는 확인값에서 추정. ②에서 四와 九가 다른 이유(眞生·假生)는 1973-05-04 값(天四 XOO, 九 XXO)에서 추정' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
     { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
     { ok: true, text: '중궁 격국 5국 분류표: 刑 1·4 2·3 5·5 5·10 6·9 7·8 / 元 1·6 2·5 3·4 7·10 8·9 / 沖 9·3 4·8 6·2 1·7 과 1·1 4·4 6·6 7·7 9·9 / 그 밖의 상생·같은 오행 和, 상극 戰. 지반 5 예외 2·8 沖*, 3 戰*, 7 元* (참고 화면 두 개와 일치)' },
