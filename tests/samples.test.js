@@ -142,13 +142,17 @@ check('C 소운 (남자)', () => {
 check('강약 OXO 확인값 (2000-02-11 08:36, 2015-09-27 06:30, 1973-05-04 21:00)', () => {
   const ox = (y, m, d, h, mi, band, pal) => {
     const r = H.compute({ gender: 'M', calendar: 'solar', y, m, d, h, mi, today: { y: 2026, m: 12, d: 21 } });
-    return H.tonggi(r, band).marks[P(pal)].map(v => v ? 'O' : 'X').join('');
+    return H.tonggi(r, band, true).marks[P(pal)].map(v => v ? 'O' : 'X').join('');
   };
   assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '乾'), 'OXO');
   assert.strictEqual(ox(2000, 2, 11, 8, 36, 'earth', '巽'), 'OXX'); // 木월령에 水는 설기
-  for (const [band, pal, v] of [['earth', '坤', 'OOO'], ['heaven', '坤', 'OOO'], ['earth', '兌', 'OOO'], ['heaven', '兌', 'OOO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX'], ['earth', '震', 'XXX'], ['heaven', '中', 'XXO'], ['heaven', '離', 'OXX']])
+  // 2015 중궁은 6·2 라 四·九 의 ②는 X (전에 받은 값 OOO 는 이 규칙으로 바뀜)
+  for (const [band, pal, v] of [['earth', '坤', 'OXO'], ['heaven', '坤', 'OXO'], ['earth', '兌', 'OXO'], ['heaven', '兌', 'OXO'], ['earth', '離', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '震', 'OXX'], ['earth', '震', 'XXX'], ['heaven', '中', 'XXO'], ['heaven', '離', 'OXX']])
     assert.strictEqual(ox(2015, 9, 27, 6, 30, band, pal), v, band + pal);
-  assert.strictEqual(ox(1973, 5, 4, 21, 0, 'earth', '坎'), 'XXX');
+  // 1973: 사용자가 알려 준 값. ②는 중궁 두 숫자와 모두 비교 (사용자가 고른 규칙). 그래서 坎 천반 四는 XXO
+  for (const [band, pal, v] of [['earth', '坎', 'XXX'], ['earth', '乾', 'XXX'], ['heaven', '震', 'OXX'], ['heaven', '艮', 'OXX'],
+    ['earth', '巽', 'OXO'], ['heaven', '中', 'OXO'], ['earth', '艮', 'XXO'], ['heaven', '乾', 'XXO'], ['heaven', '坎', 'XXO'], ['earth', '中', 'XXX'], ['heaven', '巽', 'XXX']])
+    assert.strictEqual(ox(1973, 5, 4, 21, 0, band, pal), v, '1973 ' + band + pal);
 });
 // 사용자가 준 월령 표와 사례
 check('월령 (사례와 환절기 경계)', () => {
@@ -163,12 +167,13 @@ check('월령 득령은 旺·相뿐', () => {
   const win = { 木: '木火', 火: '火土', 土: '土金', 金: '金水', 水: '水木' };
   for (const k of Object.keys(win)) assert.strictEqual([...'木火土金水'].filter(e => '旺相'.includes(H.wangxiang(e, k))).sort().join(''), [...win[k]].sort().join(''), k);
 });
+// 1989 의 天乙(坤·艮)은 수업자료에 없고 사용자가 정한 庚일 규칙
 // 1주차 수업자료 명반 네 장: 궁|歲 신살|日 신살|그 밖의 표시|십이운성
 [
   [[2017, 3, 10, 14], '巽生歸庚沖辛天23||華|總空|胎養 離傷德辛輔乙直28|劫年|馬|六儀擊刑|胞 坤驚宜乙英己蛇21|馬|亡||死墓 震死體丙任庚地22||||生 兌休魂己芮丁陰26||年||病 艮開命戊蓬丙雀27|華|劫|日祿|浴帶 坎杜氣癸心戊陳20||||冠 乾景害丁柱癸合25||||旺衰 中|||天乙|'],
   [[1966, 6, 25, 4], '巽驚體癸柱乙天28|||六儀擊刑|胎養 離死氣丁心辛地23|亡|馬||胞 坤生害庚蓬己武21||華||死墓 震傷歸己芮戊直20|劫年|||生 兌開命壬任癸虎25||||病 艮休魂辛英壬蛇24|||空天乙|浴帶 坎景德乙輔庚陰22||年|空|冠 乾杜宜戊沖丁合26|馬華|劫||旺衰 中||亡|天馬|'],
   [[2014, 9, 4, 8], '巽杜害丙英辛蛇23|||天乙|死墓 離傷命癸芮丙直27||||病 坤驚體戊柱癸天25|||空|旺衰 震開宜辛輔壬陰24|馬年|馬年||胞 兌景氣己心戊地20|||空|冠 艮死德壬沖乙合28||||胎養 坎生魂乙任丁虎26|||天馬|生 乾休歸丁蓬己武21|亡華|亡華|日祿|浴帶 中|劫|劫||'],
-  [[1989, 10, 27, 8], '巽死歸癸心丙蛇27||華|六儀擊刑|胎養 離景德己蓬庚直22|劫年|馬||胞 坤休宜辛任戊天20|馬|亡||死墓 震生體壬柱乙陰28||||生 兌驚魂乙沖壬地24||年||病 艮開命戊芮辛合23|華|劫|空|浴帶 坎杜氣庚英己虎21|||空天馬|冠 乾傷害丙輔癸武25||||旺衰 中||||'],
+  [[1989, 10, 27, 8], '巽死歸癸心丙蛇27||華|六儀擊刑|胎養 離景德己蓬庚直22|劫年|馬||胞 坤休宜辛任戊天20|馬|亡|天乙|死墓 震生體壬柱乙陰28||||生 兌驚魂乙沖壬地24||年||病 艮開命戊芮辛合23|華|劫|空天乙|浴帶 坎杜氣庚英己虎21|||空天馬|冠 乾傷害丙輔癸武25||||旺衰 中||||'],
 ].forEach(([[y, m, d, h], chart]) => check('수업자료 명반 ' + y + ' 아홉 궁 글자', () => {
   const r = H.compute({ gender: 'F', calendar: 'solar', y, m, d, h, mi: 0, today: { y: 2025, m: 9, d: 1 }, juMethod: 'zhirun' });
   for (const want of chart.split(' ')) {
@@ -190,6 +195,17 @@ check('신살 1975·2000 화면', () => {
 check('십이운성·六儀擊刑 1973 화면', () => {
   const e = { 巽: '旺衰', 離: '冠', 坤: '浴帶', 震: '病', 兌: '生', 艮: '死墓', 坎: '胞', 乾: '胎養' };
   for (const [n, v] of Object.entries(e)) { assert.strictEqual(b.signs[P(n)].stages, v, n); assert.strictEqual(b.signs[P(n)].gyeokhyeong, n === '艮', n); }
+});
+check('십이운성 世 五·十: 五 寅 순행, 十 酉 역행', () => {
+  const seen = {};
+  for (let d = 1; d <= 60 && !(seen[5] && seen[10]); d++) {
+    const r = H.compute({ gender: 'F', calendar: 'solar', y: 2015, m: 1 + Math.floor(d / 28), d: 1 + d % 28, h: 12, mi: 0, today });
+    if (r.shiNum !== 5 && r.shiNum !== 10) continue;
+    seen[r.shiNum] = true;
+    const st = n => r.signs[P(n)].stages;
+    assert.deepStrictEqual([st('艮'), st('兌'), st('離')], r.shiNum === 5 ? ['生養', '死', '旺'] : ['死墓', '生', '冠'], '世 ' + r.shiNum);
+  }
+  assert.ok(seen[5] && seen[10]);
 });
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);

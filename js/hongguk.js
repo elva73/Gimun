@@ -513,8 +513,22 @@
   // band: 'earth' (지반, 1~45세) | 'heaven' (천반, 46~90세)
   var SECTORS = ['世', '孫', '財', '官', '父'];
   var NUM_GROUPS = [{ name: '三刑', nums: [2, 3, 9] }, { name: '三殺', nums: [5, 7, 9] }];
-  // 궁 자리 지지의 오행 (두 지지 궁은 둘 중 하나라도 나를 생하거나 같으면 득). 중궁은 土
-  var PALACE_ZHI_ELEMS = { 1: ['水'], 2: ['土', '金'], 3: ['木'], 4: ['土', '火'], 5: ['土'], 6: ['水', '土'], 7: ['金'], 8: ['木', '土'], 9: ['火'] };
+  // 궁의 오행: 네 모퉁이 궁은 寅·巳·申·亥 로 봄 (艮 木, 巽 火, 坤 金, 乾 水). 중궁은 土
+  var PALACE_ELEM = { 1: '水', 2: '金', 3: '木', 4: '火', 5: '土', 6: '水', 7: '金', 8: '木', 9: '火' };
+  // 수마다 강약(득기) OXO. 궁 p 의 band(천반·지반) 수를 봄. 사용자 확인값은 tests/samples.test.js 에 있음
+  //  ① 본궁: 궁의 오행이 나와 같거나 나를 생하면 O. 또는 같은 궁 짝 수가 같은 오행(겸왕)이거나 나를 생하면 O
+  //  ② 중궁: 중궁의 천반수와 지반수가 둘 다 나를 생하거나 같은 오행이어야 O, 하나라도 극·충·설기면 X (사용자 지정)
+  //     (중궁에 있는 수는 자기 자신을 빼고 짝 수와만 비교)
+  //  ③ 월령: 월령이 나와 같은 오행이거나 나를 생하면 O(득령), 설기·극이면 X(실령)
+  function strengthMark(result, p, band) {
+    var other = band === 'heaven' ? 'earth' : 'heaven';
+    var n = result.palaces[p][band], partner = result.palaces[p][other], e = elemOf(n), center = result.palaces[5];
+    function helpsElem(g) { return g === e || generates(g, e); }
+    var m1 = helpsElem(PALACE_ELEM[p]) || helpsElem(elemOf(partner));
+    var m3 = helpsElem(result.wolryeong);
+    var m2 = (p === 5 ? [partner] : [center.heaven, center.earth]).every(function (c) { return helpsElem(elemOf(c)); });
+    return { marks: [m1, m2, m3], why: { partner: partner, wangxiang: wangxiang(e, result.wolryeong) } };
+  }
   // 통기도에 올라가는 궁: 동처(年·月·日·時 지지가 있는 궁)와 중궁. allNums 이면 아홉 궁 모두.
   function visiblePalaces(result, allNums) {
     var out = [];
@@ -562,28 +576,15 @@
         if (isChong(a, b)) chong.push({ a: { palace: pa, num: a }, b: { palace: pb, num: b }, rel: '冲' });
       });
     });
-    // 수마다 강약(득기) OXO — 사용자 확인값(2000 三 OXO / 2015-09-27 四·九 OOO, 一 XXO, 二 XXX, 三 OXX, 五 XXX, 六 XXO, 七 OXX)에 맞춤
-    //  ① 본궁: 같은 궁 짝 수가 같은 오행(겸왕)이거나 나를 생하면 O, 또는 궁 자리 지지의 오행이 나를 생하거나 같으면 O
-    //  ② 중궁: 중궁 土가 나를 생하면(金) O, 그 밖에는 X (土끼리 비화도 X)
-    //  ③ 월령: 월령이 나와 같은 오행이거나 나를 생하면 O(득령), 설기·극이면 X(실령)
-    function helps(giver, me) { return !isChong(giver, me) && (elemOf(giver) === elemOf(me) || generates(elemOf(giver), elemOf(me))); }
-    function helpsElem(ge, me) { return ge === elemOf(me) || generates(ge, elemOf(me)); }
-    function markOf(n, q, b2) {
-      var partner = result.palaces[q][b2 === 'heaven' ? 'earth' : 'heaven'];
-      var m1 = helps(partner, n) || PALACE_ZHI_ELEMS[q].some(function (ze) { return helpsElem(ze, n); });
-      var m2 = generates('土', elemOf(n));
-      var wx = wangxiang(elemOf(n), result.wolryeong);
-      var m3 = wx === '旺' || wx === '相';
-      return { marks: [m1, m2, m3], why: { partner: partner, wangxiang: wx } };
-    }
+    // 수마다 강약(득기) OXO
     var marks = {}, markWhy = {};
     vis.forEach(function (q) {
-      var m = markOf(result.palaces[q][band], q, band);
+      var m = strengthMark(result, q, band);
       marks[q] = m.marks;
       markWhy[q] = m.why;
     });
     // 천반만 볼 때 넣은 我(지반수)는 지반수로 판단
-    if (withSelf) marks[SELF] = markOf(shiNum, result.shi, 'earth').marks;
+    if (withSelf) marks[SELF] = strengthMark(result, result.shi, 'earth').marks;
     // 칸별 강약을 OXO 합계로 다시 매김 (흐름에서 같은 순위일 때 씀)
     SECTORS.forEach(function (s2) {
       var sc = 0;
@@ -709,7 +710,7 @@
   // 삼합국마다 [劫殺, 驛馬, 亡身, 年殺, 華蓋]
   var SAMHAP = { '申子辰': '巳寅亥酉辰', '寅午戌': '亥申巳卯戌', '巳酉丑': '寅亥申午丑', '亥卯未': '申巳寅子未' };
   var ILROK = { '甲': '寅', '乙': '卯', '丙': '巳', '丁': '午', '戊': '巳', '己': '午', '庚': '申', '辛': '酉', '壬': '亥', '癸': '子' };
-  // 天乙貴人 [낮 卯~申시, 밤]. 庚일은 수업자료 명반(1989-10-27 辰시)에 표시가 없어 기준을 확인할 때까지 비워 둠
+  // 天乙貴人 [낮 卯~申시, 밤]. 庚일은 丑·未 지지 자리 궁(艮·坤)에 둘 다 표시 (사용자 지정)
   var CHEONEUL = { '甲': '未丑', '乙': '申子', '丙': '酉亥', '丁': '亥酉', '戊': '丑未', '己': '子申', '辛': '寅午', '壬': '卯巳', '癸': '巳卯' };
   var CHEONMA = { '寅': '午', '申': '午', '卯': '申', '酉': '申', '辰': '戌', '戌': '戌', '巳': '子', '亥': '子', '午': '寅', '子': '寅', '未': '辰', '丑': '辰' };
   // 六儀擊刑: 천반 기의가 이 궁에 있을 때
@@ -733,6 +734,7 @@
     function extra(z, name) { var o = z && byNumber(z); if (o) o.extra.push(name); }
     var night = '卯辰巳午未申'.indexOf(r.pillars.hour[1]) < 0 ? 1 : 0, dg = r.pillars.day[0];
     extra(CHEONEUL[dg] && CHEONEUL[dg][night], '天乙');
+    if (dg === '庚') '丑未'.split('').forEach(function (z) { out[ZHI_PALACE[z]].extra.push('天乙'); });
     extra(ILROK[dg], '日祿');
     extra(CHEONMA[r.pillars.month[1]], '天馬');
     var start = ZHI.indexOf(STAGE_START[r.shiNum]), dir = isYang(r.shiNum) ? 1 : -1;
@@ -780,9 +782,9 @@
   var RULE_NOTES = [
     { ok: true, text: '9궁 신살: 歲(년지)·日(일지) 기준. 劫·馬·亡 은 해당 지지의 홍국수가 지반수로 있는 궁에, 年(년살)·華(화개) 는 그 지지 자리 궁에 표시 (수업자료 명반 네 장과 일치)' },
     { ok: true, text: '日祿·天馬 는 해당 지지의 홍국수가 지반수로 있는 궁, 空 은 일주 공망 지지의 궁(두 지지가 한 궁이면 總空), 六儀擊刑 은 천반 기의 기준 (수업자료와 일치)' },
-    { ok: false, text: '天乙(천을귀인): 낮(卯~申시)과 밤을 나눠 한 곳만 표시. 庚일은 수업자료에 표시가 없어 비워 둠, 기준 확인 필요' },
+    { ok: true, text: '天乙(천을귀인): 낮(卯~申시)과 밤을 나눠 해당 지지의 홍국수가 지반수로 있는 궁에 표시 (수업자료 세 장과 일치). 庚일은 丑·未 자리인 艮·坤 궁에 표시 (사용자 지정, 1989 수업자료에는 표시 없음)' },
     { ok: true, text: '십이운성: 世궁 지반수를 천간으로 보고 양수는 순행, 음수는 역행 (수업자료 네 장과 1973 화면 일치. 1975 화면만 六을 양수처럼 순행)' },
-    { ok: false, text: '십이운성에서 世가 五·十(土)일 때: 五는 寅, 十은 酉에서 長生으로 가정' },
+    { ok: true, text: '십이운성에서 世가 五·十(土)일 때: 火土同法으로 五는 寅에서 순행, 十은 酉에서 역행 (사용자 확인)' },
     { ok: true, text: '통기도에 올라가는 수: 동처(年·月·日·時 지지가 있는 궁)와 중궁의 천반·지반수만 (사용자 지정, 사례 두 개와 일치)' },
     { ok: true, text: '홍국수: 천간 합·지지 합을 9로 나눈 나머지를 중궁에, 천반은 낙서 역행·지반은 순행으로 1씩 더함' },
     { ok: true, text: '世궁 = 일지가 있는 궁, 육친은 世궁 지반수 기준 (官은 음양 다름, 鬼는 같음)' },
@@ -798,9 +800,9 @@
     { ok: true, text: '통기 흐름: 世의 수에서 출발, 冲 > 眞生 > 眞剋 > 假生 > 假剋 순으로 한 곳만 감 (사용자 지정)' },
     { ok: true, text: '모든 수가 한 곳씩 이어지고, 世에서 출발해 世로 돌아오는 흐름을 봄 (사용자 지정)' },
     { ok: false, text: '통기 흐름에서 같은 순위일 때 강한 곳 판단 (지금은 칸의 O 개수)' },
-    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁(같은 궁 짝 수, 또는 궁 자리 지지)의 생·비화 ②중궁 土의 생(金만 O) ③월령이 나와 같은 오행이거나 나를 생함. 셋 다 O 면 OOO' },
+    { ok: true, text: '숫자 옆 강약(득기) OXO: ①본궁: 궁의 오행(네 모퉁이는 寅巳申亥) 또는 같은 궁 짝 수의 생·비화 ②중궁: 중궁 천반수와 지반수가 둘 다 생·비화 (사용자 지정) ③월령이 나와 같은 오행이거나 나를 생함. 셋 다 O 면 OOO' },
     { ok: true, text: '월령: 立春 木, 立夏 火, 立秋 金, 立冬 水, 다음 四立 전 18일은 土 (사용자가 준 월령표). 설기·극은 실령 X' },
-    { ok: false, text: 'OXO ①본궁과 ②중궁의 원래 룰은 문서로 확인 필요 (지금은 확인값에서 추정)' },
+    { ok: false, text: 'OXO ①에서 네 모퉁이 궁을 寅巳申亥 오행으로 보는 것은 확인값에서 추정' },
     { ok: true, text: '冲: 9·3, 4·8, 6·2, 1·7 (사용자 지정)' },
     { ok: true, text: '천반만 볼 때 世 칸에 내 지반수(我)를 넣고 거기서도 통기 출발. 함께 보기 천반에는 넣지 않음 (사용자 지정)' },
     { ok: true, text: '중궁 격국 5국 분류표: 刑 1·4 2·3 5·5 5·10 6·9 7·8 / 元 1·6 2·5 3·4 7·10 8·9 / 沖 9·3 4·8 6·2 1·7 과 1·1 4·4 6·6 7·7 9·9 / 그 밖의 상생·같은 오행 和, 상극 戰. 지반 5 예외 2·8 沖*, 3 戰*, 7 元* (참고 화면 두 개와 일치)' },
@@ -821,7 +823,7 @@
 
   return {
     compute: function (input) { return withSeongguk(compute(input)); }, geju: geju, SELF: SELF, tonggi: tonggi, visiblePalaces: visiblePalaces, palaceLuckAt: palaceLuckAt, smallLuckPalace: smallLuckPalace,
-    relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang,
+    relation: relation, liuqin: liuqin, elemOf: elemOf, isYang: isYang, wangxiang: wangxiang, strengthMark: strengthMark,
     GRID: GRID, PALACE: PALACE, HANNUM: HANNUM, SECTORS: SECTORS, TAIYI_SHORT: TAIYI_SHORT,
     GAN_KO: GAN_KO, ZHI_KO: ZHI_KO, GAN: GAN, ZHI: ZHI, RULE_NOTES: RULE_NOTES, pad: pad
   };
