@@ -102,7 +102,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .p-top .yr { color: var(--green); font-family: sans-serif; font-size: 12px; }
 .p-top .lqh { color: #333; font-size: 12px; }
 .p-top .rng, .p-bot .rng { color: #1f2a6b; font-family: sans-serif; font-size: 12px; }
-.p-row { display: grid; grid-template-columns: 22px 28px 22px 22px; align-items: center; justify-content: center; gap: 2px; font-size: 18px; color: #555; }
+.p-row { display: grid; grid-template-columns: 20px 28px 32px 20px 18px; align-items: center; justify-content: center; gap: 2px; font-size: 18px; color: #555; }
 .p-row .num { width: 28px; height: 26px; line-height: 26px; text-align: center; font-weight: 700; border-radius: 3px; font-size: 18px; }
 .p-row .small { font-size: 15px; color: #666; }
 .p-row .stem { font-size: 18px; color: #444; }
@@ -114,13 +114,15 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .p-ages { font-family: sans-serif; font-size: 10.5px; color: #c33; text-align: center; margin-top: auto; letter-spacing: -0.2px; }
 .p-ages b { background: var(--sel); color: #a00; border-radius: 2px; padding: 0 1px; }
 .p-name { position: absolute; left: 6px; bottom: 18px; font-size: 11px; color: #8a8f98; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
-.center .p-row { grid-template-columns: 22px 28px 22px 22px; }
+.center .p-row { grid-template-columns: 20px 28px 32px 20px 18px; }
 
 /* 신살·십이운성 */
 .palace.center .geju { position: static; display: flex; justify-content: flex-end; align-items: baseline; gap: 4px; margin-top: -17px; min-height: 17px; font-size: 14px; line-height: 17px; }
 .palace.center .geju small { display: inline; font-size: 10px; }
 .palace.center .p-name { position: absolute; top: auto; left: 6px; right: auto; bottom: 18px; max-width: none; }
 .p-body { display: flex; justify-content: center; gap: 4px; }
+.oxo { font: 700 11px/1 sans-serif; text-align: center; letter-spacing: .5px; white-space: nowrap; }
+.oxo b { color: #dc2626; } .oxo i { color: #64748b; font-style: normal; }
 .sal { width: 14px; font-size: 13px; line-height: 1.15; text-align: center; word-break: break-all; padding-top: 3px; }
 .sal-y { color: #0f766e; } .sal-d { color: #b45309; }
 .p-ext { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 5px; min-height: 16px; font-size: 12px; line-height: 16px; }
@@ -139,10 +141,11 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
   .p-top, .p-top .yr, .p-top .lqh { font-size: 11px; }
   .p-sub { flex-wrap: wrap; font-size: 11px; }
   .p-marks { font-size: 10px; }
-  .p-row, .center .p-row { grid-template-columns: 16px 24px 17px 16px; gap: 1px; }
+  .p-row, .center .p-row { grid-template-columns: 13px 24px 8px 16px 13px; gap: 1px; }
   .p-row .num { width: 24px; }
   .p-row .stem { font-size: 16px; } .p-row .small, .p-row .god { font-size: 13px; }
-  .p-body { gap: 1px; } .sal { width: 12px; font-size: 11px; }
+  .oxo { font-size: 9px; letter-spacing: 0; } .oxo b, .oxo i { display: block; line-height: 9px; }
+  .p-body { gap: 1px; } .sal { width: 11px; font-size: 11px; }
   .p-bot .lq { margin-left: 4px; font-size: 18px; } .p-bot .stages { font-size: 11px; } .p-bot .rng, .p-top .rng { font-size: 11px; }
 }
 
