@@ -18,7 +18,7 @@ python3 -m http.server 8000   # 그리고 http://localhost:8000 열기
 6. **언어**: 오른쪽 위에서 한국어·영어·중국어(간체)·일본어를 고릅니다. 고른 언어는 브라우저에 저장됩니다. 문장은 `js/i18n.js` 한 곳에 있고, 명반의 한자 글자는 그대로 둡니다.
 7. **명반 저장**: 입력값을 이 기기에 저장하고 목록에서 다시 엽니다.
 
-휴대폰·태블릿 앱은 [`app/`](app/README.md) 에 있습니다.
+앱은 따로 있습니다: 안드로이드 폰·태블릿 [`app-android/`](app-android/README.md), 아이폰·아이패드 [`app-apple/`](app-apple/README.md).
 
 ## 계산 규칙
 

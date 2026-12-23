@@ -1,0 +1,19 @@
+{
+  "name": "gimun-apple",
+  "version": "1.0.0",
+  "private": true,
+  "description": "洪局奇門 아이폰·아이패드 앱. 화면은 저장소 맨 위의 웹사이트를 그대로 씁니다.",
+  "scripts": {
+    "www": "node build-www.js",
+    "sync": "node build-www.js && cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}
