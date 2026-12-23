@@ -19,6 +19,11 @@
   --font-hanja: "Noto Serif KR", "Noto Serif CJK KR", "Batang", "AppleMyungjo", serif;
 }
 
+:root:lang(zh) { --font-hanja: "Noto Serif SC", "Songti SC", "SimSun", "Noto Serif CJK SC", serif; }
+:root:lang(ja) { --font-hanja: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+:root:lang(zh) body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif; }
+:root:lang(ja) body { font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -27,7 +32,7 @@ body {
   font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   font-size: 14px;
 }
-.topbar { padding: 12px 20px; border-bottom: 1px solid var(--line); background: #fff; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: #fff; }
 .topbar h1 { margin: 0; font-family: var(--font-hanja); font-size: 22px; letter-spacing: 1px; }
 .topbar h1 span { font-family: inherit; font-size: 14px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
 main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -149,6 +154,10 @@ option { background: #fff; color: var(--ink); }
 .glyphs h3 { font-size: 14px; margin: 10px 0 0; }
 .glyphs summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 600px) {
+  .select-bar select { min-width: 0; flex: 1; }
+  .luck-bar label { max-width: 100%; display: flex; align-items: center; gap: 6px; }
+  .luck-bar select { min-width: 0; }
+  .info-table th, .info-table td { padding-left: 4px; padding-right: 4px; }
   .palace { padding: 4px 2px; }
   .grid9 .p-name, .palace.center .p-name { position: static; font-size: 9.5px; line-height: 1.35; margin-top: auto; }
   .p-ages { font-size: 9px; }
@@ -171,7 +180,9 @@ option { background: #fff; color: var(--ink); }
 .band-seg label + label { border-color: #3a3d44; }
 #tonggi, #luck-tonggi { width: 100%; max-width: 560px; display: block; margin: 0 auto; font-family: var(--font-hanja); }
 .luck-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-bottom: 8px; font-size: 14px; }
-.luck-bar select { max-width: 250px; }
+.luck-bar select { max-width: min(300px, 100%); }
+.header-panel { overflow-x: auto; }
+.select-bar label, .select-bar select { max-width: 100%; }
 .luck-note { text-align: center; font-size: 14px; line-height: 1.7; font-family: var(--font-hanja); }
 .lk-11 b { color: #38bdf8; } .lk-12 b { color: #fbbf24; }
 .rel-toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; margin: 6px 0; }

@@ -125,10 +125,10 @@
     var arrowId = frame(svg, both);
     var lb = polar(R_MID - 10, -50), lb2 = polar(R_OUT - 10, -50);
     if (both) {
-      el('text', { x: lb.x, y: lb.y, 'font-size': 10, fill: '#5b8f6a' }, svg, '地盤 1~45');
-      el('text', { x: lb2.x, y: lb2.y, 'font-size': 10, fill: '#8c8f96' }, svg, '天盤 46~90');
+      el('text', { x: lb.x, y: lb.y, 'font-size': 10, fill: '#5b8f6a' }, svg, root.I18N.t('地盤 1~45'));
+      el('text', { x: lb2.x, y: lb2.y, 'font-size': 10, fill: '#8c8f96' }, svg, root.I18N.t('天盤 46~90'));
     } else {
-      el('text', { x: lb2.x, y: lb2.y, 'font-size': 11, fill: '#8c8f96' }, svg, opts.band === 'earth' ? '地盤 1~45세' : '天盤 46~90세');
+      el('text', { x: lb2.x, y: lb2.y, 'font-size': 11, fill: '#8c8f96' }, svg, root.I18N.t(opts.band === 'earth' ? '地盤 1~45세' : '天盤 46~90세'));
     }
 
     var bands = opts.band === 'both' ? ['earth', 'heaven'] : [opts.band];
@@ -219,11 +219,11 @@
       });
     });
     if (!both) (result.shinsal.groups || []).forEach(function (g) {
-      labels.push({ g: g, text: g.name + ' ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮 (지지)' });
+      labels.push({ g: g, text: root.I18N.t('{0} {1}宮 (지지)', g.name, g.palaces.map(function (p) { return H.PALACE[p]; }).join('')) });
     });
     bands.forEach(function (b) {
       var sgk = result.seongguk[b];
-      if (sgk) labels.push({ g: { name: '成局' }, color: b === 'earth' ? '#4ade80' : '#a78bfa', text: sgk.name + ' ' + sgk.power + '% (' + (b === 'earth' ? '地' : '天') + ')' + (sgk.weakened ? ' 충으로 약화' : '') });
+      if (sgk) labels.push({ g: { name: '成局' }, color: b === 'earth' ? '#4ade80' : '#a78bfa', text: sgk.name + ' ' + sgk.power + '% (' + (b === 'earth' ? '地' : '天') + ')' + (sgk.weakened ? ' ' + root.I18N.t('충으로 약화') : '') });
     });
     labels.forEach(function (l, i) {
       el('text', { x: 6, y: 16 + i * 16, 'font-size': 12, fill: l.color || groupColor(l.g) }, svg, (l.color ? '● ' : '▬ ') + l.text);
@@ -238,7 +238,7 @@
   function drawLuck(svg, result, data, palaceName) {
     var H = root.Hongguk, arrowId = frame(svg, false), pos = {}, rad = {};
     var plain = {}, lb = polar(R_OUT - 10, -50);
-    el('text', { x: lb.x, y: lb.y, 'font-size': 11, fill: '#8c8f96' }, svg, data.band === 'earth' ? '地盤 1~45세' : '天盤 46~90세');
+    el('text', { x: lb.x, y: lb.y, 'font-size': 11, fill: '#8c8f96' }, svg, root.I18N.t(data.band === 'earth' ? '地盤 1~45세' : '天盤 46~90세'));
     function spread(list, i, r, step) {
       list.forEach(function (it, k) { pos[it.palace] = polar(r, sectorAngle(i) + (k - (list.length - 1) / 2) * step); });
     }
@@ -293,7 +293,7 @@
       function line(dy, size, fill, text) {
         el('text', { x: q.x, y: q.y + r + dy, 'text-anchor': 'middle', 'font-size': size, 'font-weight': it.luck ? 700 : 400, fill: fill, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, g, text);
       }
-      if (it.luck) line(14, 13, col, it.label + ' ' + palaceName(it.from));
+      if (it.luck) line(14, 13, col, root.I18N.t(it.label) + ' ' + palaceName(it.from));
       else line(10, 9, it.self ? '#fca5a5' : '#8b9099', it.self ? '我 (地)' : H.PALACE[it.palace]);
       marksText(g, q.x + r + 3, q.y + 4, data.marks[it.palace], it.luck ? 13 : struck ? 9 : 11);
     }

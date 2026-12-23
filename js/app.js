@@ -1,15 +1,15 @@
 /* 화면 구성 */
 (function () {
   'use strict';
-  var H = window.Hongguk;
+  var H = window.Hongguk, I18N = window.I18N, t = I18N.t;
   var form = document.getElementById('input-form');
   var state = { result: null, band: 'earth', daeunAge: null, sounAge: null, types: { '眞生': true, '眞剋': true, '假生': true, '假剋': true, '冲': true }, onlyShi: true, showAll: false, showSide: true, allNums: false, luckWhich: 'both' };
-  var STORE = 'gimun.lastInput';
+  var STORE = 'gimun.lastInput', LANG_STORE = 'gimun.lang';
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function todayStr() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+  function todayStr() { var n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); }
   function elemOfGan(g) { return ['木', '木', '火', '火', '土', '土', '金', '金', '水', '水'][H.GAN.indexOf(g)]; }
   function elemOfZhi(z) { return { '子': '水', '亥': '水', '寅': '木', '卯': '木', '巳': '火', '午': '火', '申': '金', '酉': '金', '辰': '土', '戌': '土', '丑': '土', '未': '土' }[z]; }
   function yinGan(g) { return H.GAN.indexOf(g) % 2 === 1; }
@@ -55,10 +55,10 @@
     var yearYang = H.GAN.indexOf(r.pillars.year[0]) % 2 === 0;
     var sexLabel = (yearYang ? '陽' : '陰') + (inp.gender === 'M' ? '男' : '女');
     var ming = inp.gender === 'M' ? '乾命' : '坤命';
-    var lunarStr = '陰 ' + r.lunar.year + '年 ' + (r.lunar.intercalation ? '閏' : '') + r.lunar.month + '月 ' + r.lunar.day + '日 ' + r.pillars.hour[1] + '時';
-    var solarStr = '陽 ' + r.solar.y + '年 ' + r.solar.m + '月 ' + r.solar.d + '日 ' + pad(r.solar.h) + ':' + pad(r.solar.mi);
+    var lunarStr = t(r.lunar.intercalation ? '陰 {0}年 閏{1}月 {2}日 {3}時' : '陰 {0}年 {1}月 {2}日 {3}時', r.lunar.year, r.lunar.month, r.lunar.day, r.pillars.hour[1]);
+    var solarStr = t('陽 {0}年 {1}月 {2}日', r.solar.y, r.solar.m, r.solar.d) + ' ' + pad(r.solar.h) + ':' + pad(r.solar.mi);
     var lt = r.localTime;
-    var corr = inp.solarTimeCorrection === false ? '' : ' <small>(보정 ' + pad(lt.h) + ':' + pad(lt.mi) + ')</small>';
+    var corr = inp.solarTimeCorrection === false ? '' : ' <small>(' + t('보정 {0}', pad(lt.h) + ':' + pad(lt.mi)) + ')</small>';
 
     var cols = [['時', r.pillars.hour, 3], ['日', r.pillars.day, 2], ['月', r.pillars.month, 1], ['年', r.pillars.year, 0]];
     var hn = r.hongguk;
@@ -81,47 +81,52 @@
 
     var html = '' +
       '<table class="info-table"><tr>' +
-      '<th>성명</th><td>' + esc(inp.name || '-') + '</td>' +
-      '<th>성별</th><td>' + sexLabel + ' (' + ming + ')</td>' +
-      '<th>나이</th><td>' + age + '歲 <small>(만 ' + r.age.fullYears + '세 ' + r.age.fullMonths + '개월)</small></td>' +
-      '<th>작성일</th><td>' + inp.today.y + '-' + pad(inp.today.m) + '-' + pad(inp.today.d) + '</td>' +
-      '</tr><tr><th>생일</th><td class="left" colspan="7">' + solarStr + corr + ' &nbsp; · &nbsp; ' + lunarStr + '</td></tr></table>' +
+      '<th>' + t('성명') + '</th><td>' + esc(inp.name || '-') + '</td>' +
+      '<th>' + t('성별') + '</th><td>' + t(sexLabel) + ' (' + ming + ')</td>' +
+      '<th>' + t('나이') + '</th><td>' + t('{0}歲', age) + ' <small>(' + t('만 {0}세 {1}개월', r.age.fullYears, r.age.fullMonths) + ')</small></td>' +
+      '<th>' + t('작성일') + '</th><td>' + inp.today.y + '-' + pad(inp.today.m) + '-' + pad(inp.today.d) + '</td>' +
+      '</tr><tr><th>' + t('생일') + '</th><td class="left" colspan="7">' + solarStr + corr + ' &nbsp; · &nbsp; ' + lunarStr + '</td></tr></table>' +
       '<div class="saju-row">' + pill +
-      '<div><div class="age" style="font-size:12px;color:#6b7280;font-family:sans-serif">大運 (대운수 ' + r.daeun.su + ', ' + (r.daeun.forward ? '순행' : '역행') + ')</div>' + du + '</div>' +
-      '<div class="hongguk-box"><div style="font-size:12px;color:#6b7280;font-family:sans-serif">洪局數</div>' +
-      '天盤 ' + hn.stemNums.join('+') + ' = ' + hn.stemSum + ' → <b>' + H.HANNUM[hn.heavenCenter] + '</b><br>' +
-      '地盤 ' + hn.branchNums.join('+') + ' = ' + hn.branchSum + ' → <b>' + H.HANNUM[hn.earthCenter] + '</b><br>' +
-      '世 : ' + H.PALACE[r.shi] + '宮 (日支 ' + r.pillars.day[1] + ')</div>' +
+      '<div><div class="age" style="font-size:12px;color:#6b7280;font-family:sans-serif">' + t('大運 (대운수 {0}, {1})', r.daeun.su, t(r.daeun.forward ? '순행' : '역행')) + '</div>' + du + '</div>' +
+      '<div class="hongguk-box"><div style="font-size:12px;color:#6b7280;font-family:sans-serif">' + t('洪局數') + '</div>' +
+      t('天盤') + ' ' + hn.stemNums.join('+') + ' = ' + hn.stemSum + ' → <b>' + H.HANNUM[hn.heavenCenter] + '</b><br>' +
+      t('地盤') + ' ' + hn.branchNums.join('+') + ' = ' + hn.branchSum + ' → <b>' + H.HANNUM[hn.earthCenter] + '</b><br>' +
+      t('世 : {0}宮 (日支 {1})', pal(r.shi), r.pillars.day[1]) + '</div>' +
       '</div>' +
-      '<div class="ju-line">三元局 : ' + (r.ju.yang ? '陽遁' : '陰遁') + ' ' + (r.ju.leap ? '閏' : '') + r.ju.term + ' ' + r.ju.yuan + ' ' + H.HANNUM[r.ju.num] + '局' + (r.fuyinAll ? ' <b class="x-fu">全般 伏吟局</b>' : '') +
-      ' <small style="color:#6b7280">(' + r.ju.method + ', 時局 旬首 ' + r.yanju.leadStem + ', 直符 天' + r.yanju.dutyStar + ', 直使 ' + r.yanju.dutyDoor + '門)</small></div>';
+      '<div class="ju-line">' + t('三元局') + ' : ' + (r.ju.yang ? '陽遁' : '陰遁') + ' ' + (r.ju.leap ? '閏' : '') + r.ju.term + ' ' + r.ju.yuan + ' ' + H.HANNUM[r.ju.num] + '局' + (r.fuyinAll ? ' <b class="x-fu">全般 伏吟局</b>' : '') +
+      ' <small style="color:#6b7280">(' + t('{0}, 時局 旬首 {1}, 直符 天{2}, 直使 {3}門', r.ju.method, r.yanju.leadStem, r.yanju.dutyStar, r.yanju.dutyDoor) + ')</small></div>';
     $('header-panel').innerHTML = html;
   }
 
   // ------------------------------------------------------------ 대운 / 소운 선택
-  function renderSelects(r) {
-    var by = r.solar.y;
+  // 궁 이름 한 글자: 한자권은 '離', 영어는 'Li 離'
+  function pal(p) { return I18N.get() === 'en' ? palaceName(p).slice(2) : H.PALACE[p]; }
+  // 언어를 바꿀 때는 고른 나이를 그대로 둠 (keep)
+  function renderSelects(r, keep) {
+    var by = r.solar.y, plate = function (earth) { return I18N.get() === 'en' ? t(earth ? '지반' : '천반') : earth ? '地' : '天'; };
     var sd = $('sel-daeun'), ss = $('sel-soun');
     sd.innerHTML = ''; ss.innerHTML = '';
     r.luckEarth.concat(r.luckHeaven).forEach(function (l, i) {
       var o = document.createElement('option');
       o.value = l.from;
-      o.textContent = l.from + '~' + l.to + '세 · ' + H.PALACE[l.palace] + '宮 ' + (i < 9 ? '地' : '天') + H.HANNUM[l.num] + ' (' + (by + l.from - 1) + '~' + (by + l.to - 1) + ')';
+      o.textContent = t('{0}~{1}세 · {2}宮 {3}{4} ({5}~{6})', l.from, l.to, pal(l.palace), plate(i < 9), H.HANNUM[l.num], by + l.from - 1, by + l.to - 1);
       sd.appendChild(o);
     });
     for (var a = 1; a <= 90; a++) {
       var o = document.createElement('option');
       o.value = a;
-      o.textContent = a + '세 (' + (by + a - 1) + '年) · ' + H.PALACE[H.smallLuckPalace(a, r.smallLuck)] + '宮 地' + H.HANNUM[r.palaces[H.smallLuckPalace(a, r.smallLuck)].earth];
+      o.textContent = t('{0}세 ({1}年) · {2}宮 {3}{4}', a, by + a - 1, pal(H.smallLuckPalace(a, r.smallLuck)), plate(true), H.HANNUM[r.palaces[H.smallLuckPalace(a, r.smallLuck)].earth]);
       ss.appendChild(o);
     }
-    var age = Math.min(Math.max(r.age.korean, 1), 90);
-    var cur = H.palaceLuckAt(r, age);
-    state.daeunAge = cur ? cur.from : 1;
-    state.sounAge = age;
+    if (!keep) {
+      var age = Math.min(Math.max(r.age.korean, 1), 90);
+      var cur = H.palaceLuckAt(r, age);
+      state.daeunAge = cur ? cur.from : 1;
+      state.sounAge = age;
+      state.band = 'both';
+    }
     sd.value = state.daeunAge;
     ss.value = state.sounAge;
-    state.band = 'both';
     $('luck-daeun').innerHTML = sd.innerHTML;
     $('luck-soun').innerHTML = ss.innerHTML;
   }
@@ -130,10 +135,11 @@
 
   // ------------------------------------------------------------ 9궁
   var PALACE_INFO = {
-    4: '4 손궁 (동남) 진(辰)·사(巳)', 9: '9 리궁 (남) 오(午)', 2: '2 곤궁 (서남) 미(未)·신(申)',
-    3: '3 진궁 (동) 묘(卯)', 5: '5 중궁 (중앙)', 7: '7 태궁 (서) 유(酉)',
-    8: '8 간궁 (동북) 인(寅)·축(丑)', 1: '1 감궁 (북) 자(子)', 6: '6 건궁 (서북) 해(亥)·술(戌)'
+    4: ['4 손궁', '(동남) 진(辰)·사(巳)'], 9: ['9 리궁', '(남) 오(午)'], 2: ['2 곤궁', '(서남) 미(未)·신(申)'],
+    3: ['3 진궁', '(동) 묘(卯)'], 5: ['5 중궁', '(중앙)'], 7: ['7 태궁', '(서) 유(酉)'],
+    8: ['8 간궁', '(동북) 인(寅)·축(丑)'], 1: ['1 감궁', '(북) 자(子)'], 6: ['6 건궁', '(서북) 해(亥)·술(戌)']
   };
+  function palaceName(p) { return t(PALACE_INFO[p][0]); }
   function renderGrid(r) {
     var dl = selectedDaeun();
     var sounP = H.smallLuckPalace(state.sounAge, r.smallLuck);
@@ -159,38 +165,42 @@
         var ages = c.smallAges.map(function (a) { return a === state.sounAge ? '<b>' + a + '</b>' : a; }).join(',<wbr>');
         var sg = r.signs[p];
         function oxo(band) {
-          return '<span class="oxo" title="강약: 본궁·중궁·월령">' + H.strengthMark(r, p, band).marks.map(function (v) { return v ? '<b>O</b>' : '<i>X</i>'; }).join('') + '</span>';
+          return '<span class="oxo" title="' + t('강약: 본궁·중궁·월령') + '">' + H.strengthMark(r, p, band).marks.map(function (v) { return v ? '<b>O</b>' : '<i>X</i>'; }).join('') + '</span>';
         }
         var side = '<span class="sal sal-y">' + (sg.year ? '歲' + sg.year : '') + '</span><span class="sal sal-d">' + (sg.day ? '日' + sg.day : '') + '</span>';
         html += '<div class="' + cls + '" data-p="' + p + '">' +
           '<div class="p-marks"><span>' + gan + '</span><span>' + zhi + '</span></div>' +
-          (p === 5 ? '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>中宮 ' + c.liuqinEarth + (r.geju.star ? ' · 地盤5 예외' : '') + '</small></div>' : '') +
+          (p === 5 ? '<div class="geju geju-' + r.geju.name + '">' + r.geju.name + (r.geju.star ? '*' : '') + '<small>' + t('中宮 {0}', c.liuqinEarth) + (r.geju.star ? ' · ' + t('地盤5 예외') : '') + '</small></div>' : '') +
           '<div class="p-top"><span class="yr">' + yr + '</span><span class="lqh">' + c.liuqinHeaven + '</span><span class="rng">' + lh.from + '~' + lh.to + '</span></div>';
         if (p === 5) {
           html += '<div class="p-body"><div><div class="p-row"><span></span>' + numBox(c.heaven) + oxo('heaven') + '<span></span><span></span></div>' +
             '<div class="p-row"><span></span>' + numBox(c.earth) + oxo('earth') + '<span class="stem">' + c.earthStem + '</span><span></span></div></div>' + side + '</div>';
         } else {
-          html += '<div class="p-body"><div><div class="p-row"><span class="small" title="홍국 팔문">' + c.hongDoor + '</span>' + numBox(c.heaven) + oxo('heaven') + '<span class="stem">' + c.heavenStem + '</span><span class="small">' + c.star + '</span></div>' +
+          html += '<div class="p-body"><div><div class="p-row"><span class="small" title="' + t('홍국 팔문') + '">' + c.hongDoor + '</span>' + numBox(c.heaven) + oxo('heaven') + '<span class="stem">' + c.heavenStem + '</span><span class="small">' + c.star + '</span></div>' +
             '<div class="p-row"><span class="small">' + H.TAIYI_SHORT[c.taiyi] + '</span>' + numBox(c.earth) + oxo('earth') + '<span class="stem">' + c.earthStem + '</span><span class="god">' + (c.god === '直符' ? '直' : c.god.slice(-1)) + '</span></div></div>' + side + '</div>';
         }
         html += '<div class="p-ext">' + sg.extra.map(function (x) { return '<span class="x-' + (x.indexOf('空') >= 0 ? 'kong' : 'gil') + '">' + x + '</span>'; }).join('') + sg.gwiin.map(function (x) { return '<span class="x-' + (x === '歲空' ? 'kong' : 'gwi') + '">' + x + '</span>'; }).join('') + (sg.gyeokhyeong ? '<span class="x-hyeong">六儀擊刑</span>' : '') + (sg.guiga ? '<span class="x-hyeong">鬼假</span>' : '') + (sg.fuyin.stem ? '<span class="x-fu">伏吟</span>' : '') + (sg.fuyin.num ? '<span class="x-fu">數伏</span>' : '') + '</div>';
-        html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="stages" title="십이운성">' + sg.stages + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
-          '<div class="p-sub"><span title="태을구성">' + c.taieul + '</span>' + (c.door ? '<span title="연국 시가팔문">時家 ' + c.door + '門</span>' : '') + '</div>' +
-          '<div class="p-name">' + PALACE_INFO[p] + (sgE ? ' <span class="ss ss-sge">地成局</span>' : '') + (sgH ? ' <span class="ss ss-sgh">天成局</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
+        html += '<div class="p-bot"><span class="lq' + (p === r.shi ? ' shi' : '') + '">' + c.liuqinEarth + '</span><span class="stages" title="' + t('십이운성') + '">' + sg.stages + '</span><span class="rng">' + le.from + '~' + le.to + '</span></div>' +
+          '<div class="p-sub"><span title="' + t('태을구성') + '">' + c.taieul + '</span>' + (c.door ? '<span title="' + t('연국 시가팔문') + '">時家 ' + c.door + '門</span>' : '') + '</div>' +
+          '<div class="p-name">' + palaceName(p) + ' ' + t(PALACE_INFO[p][1]) + (sgE ? ' <span class="ss ss-sge">地成局</span>' : '') + (sgH ? ' <span class="ss ss-sgh">天成局</span>' : '') + r.shinsal.groups.filter(function (g) { return g.palaces.indexOf(p) >= 0; }).map(function (g) { return ' <span class="ss ss-' + (g.name === '三殺' ? 'sa' : 'xing') + '">' + g.name + '</span>'; }).join('') + '</div>' +
           '<div class="p-ages">' + ages + '</div>' +
           '</div>';
       });
     });
     $('grid9').innerHTML = html;
-    $('gwiin').innerHTML = '<b>천을귀인</b> ' + H.cheoneulList(r).map(function (g) {
+    $('gwiin').innerHTML = '<b>' + t('천을귀인') + '</b> ' + H.cheoneulList(r).map(function (g) {
       return '<span>' + g.base + ' ' + g.gan + ' : ' + g.places.map(function (x) {
-        return x.zhi + ' ' + PALACE_INFO[x.palace].split(' (')[0] + (x.weak.length ? ' <i>' + x.weak.join('·') + ' 반감</i>' : '') + (x.strong.length ? ' <em>' + x.strong.join('·') + ' 강함</em>' : '');
+        return x.zhi + ' ' + palaceName(x.palace) + (x.weak.length ? ' <i>' + t('{0} 반감', x.weak.join('·')) + '</i>' : '') + (x.strong.length ? ' <em>' + t('{0} 강함', x.strong.join('·')) + '</em>' : '');
       }).join(', ') + '</span>';
     }).join('');
-    $('select-hint').textContent = dl ? '선택한 대운: ' + H.PALACE[dl.palace] + '宮 (' + (dl.from <= 45 ? '지반' : '천반') + ' ' + H.HANNUM[dl.num] + ') · 소운: ' + H.PALACE[sounP] + '宮 (지반 ' + H.HANNUM[r.palaces[sounP].earth] + ')' : '';
+    $('select-hint').textContent = dl ? t('선택한 대운: {0}宮 ({1} {2}) · 소운: {3}宮 (지반 {4})', pal(dl.palace), t(dl.from <= 45 ? '지반' : '천반'), H.HANNUM[dl.num], pal(sounP), H.HANNUM[r.palaces[sounP].earth]) : '';
   }
 
   // ------------------------------------------------------------ 통기도
+  function groupDetail(s) {
+    var m = s.match(/^年支 (.) 기준 (.+)$/);
+    return m ? t('年支 {0} 기준 {1}', m[1], m[2]) : s;
+  }
   function renderTonggi(r) {
     document.querySelectorAll('#band-seg input').forEach(function (i) { i.checked = i.value === state.band; });
     document.querySelector('.tonggi-panel').classList.toggle('mode-both', state.band === 'both');
@@ -200,24 +210,24 @@
       highlight: dl ? { palace: dl.palace, band: dl.from <= 45 ? 'earth' : 'heaven' } : null
     });
     var bands = state.band === 'both' ? ['earth', 'heaven'] : [state.band];
-    var names = { earth: '地盤 (1~45세)', heaven: '天盤 (46~90세)' };
+    var names = { earth: t('地盤 (1~45세)'), heaven: t('天盤 (46~90세)') }, plateName = function (b) { return t(b === 'earth' ? '地盤' : '天盤'); };
 
     $('tonggi-strength').innerHTML = '';
     var fl = '<div class="flow-list">';
     bands.forEach(function (b) {
       var sgk = r.seongguk[b];
-      if (sgk) fl += '<div><b>' + (b === 'earth' ? '地盤' : '天盤') + ' ' + sgk.name + ' ' + sgk.power + '%</b> : ' + sgk.order.map(function (p, i) { return H.PALACE[p] + H.HANNUM[sgk.nums[i]]; }).join(' → ') + (sgk.weakened ? ' <small>(충으로 약화)</small>' : '') + '</div>';
+      if (sgk) fl += '<div><b>' + plateName(b) + ' ' + sgk.name + ' ' + sgk.power + '%</b> : ' + sgk.order.map(function (p, i) { return H.PALACE[p] + H.HANNUM[sgk.nums[i]]; }).join(' → ') + (sgk.weakened ? ' <small>(' + t('충으로 약화') + ')</small>' : '') + '</div>';
     });
     var sg = r.shinsal.groups, ng = [];
     bands.forEach(function (b) {
       data[b].numGroups.forEach(function (g) {
-        ng.push('<div>' + g.name + ' ' + g.nums.map(function (n) { return H.HANNUM[n]; }).join('') + ' : ' + (b === 'earth' ? '地盤' : '天盤') + ' ' + g.palaces.map(function (p) { return H.PALACE[p] + H.HANNUM[r.palaces[p][b]]; }).join(' ') + '</div>');
+        ng.push('<div>' + g.name + ' ' + g.nums.map(function (n) { return H.HANNUM[n]; }).join('') + ' : ' + plateName(b) + ' ' + g.palaces.map(function (p) { return H.PALACE[p] + H.HANNUM[r.palaces[p][b]]; }).join(' ') + '</div>');
       });
     });
-    fl += '<div><b>三刑 · 三殺 (홍국수)</b></div>' + (ng.join('') || '<div><small>없음</small></div>');
-    fl += '<div><b>三刑 · 三殺 (사주 지지)</b></div>' + (sg.length ? sg.map(function (g) {
-      return '<div>' + g.name + ' : ' + g.members.map(function (m) { return m.k + '支 ' + m.z; }).join(', ') + ' <small>(' + g.detail + ' · ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮)</small></div>';
-    }).join('') : '<div><small>없음</small></div>');
+    fl += '<div><b>' + t('三刑 · 三殺 (홍국수)') + '</b></div>' + (ng.join('') || '<div><small>' + t('없음') + '</small></div>');
+    fl += '<div><b>' + t('三刑 · 三殺 (사주 지지)') + '</b></div>' + (sg.length ? sg.map(function (g) {
+      return '<div>' + g.name + ' : ' + g.members.map(function (m) { return m.k + '支 ' + m.z; }).join(', ') + ' <small>(' + groupDetail(g.detail) + ' · ' + g.palaces.map(function (p) { return H.PALACE[p]; }).join('') + '宮)</small></div>';
+    }).join('') : '<div><small>' + t('없음') + '</small></div>');
     fl += '</div>';
     var rl = fl;
     if (state.showAll) bands.forEach(function (b) {
@@ -241,20 +251,20 @@
   // ------------------------------------------------------------ 대운·소운 통기도
   function renderLuck(r) {
     var d = H.luckTonggi(r, state.sounAge, state.luckWhich);
-    var name = function (p) { return PALACE_INFO[p].split(' (')[0]; };
     $('luck-daeun').value = state.daeunAge;
     $('luck-soun').value = state.sounAge;
-    window.Tonggi.drawLuck($('luck-tonggi'), r, d, name);
-    $('luck-note').innerHTML = '<div>' + state.sounAge + '세 (' + (r.solar.y + state.sounAge - 1) + '年) · ' + (d.band === 'earth' ? '45세까지라 地盤 기준' : '46세부터라 天盤 기준') + '</div>' +
+    window.Tonggi.drawLuck($('luck-tonggi'), r, d, palaceName);
+    $('luck-note').innerHTML = '<div>' + t(d.band === 'earth' ? '{0}세 ({1}年) · 45세까지라 地盤 기준' : '{0}세 ({1}年) · 46세부터라 天盤 기준', state.sounAge, r.solar.y + state.sounAge - 1) + '</div>' +
       d.incoming.map(function (it) {
         var old = d.struck[it.sector].map(function (o) { return H.HANNUM[o.num]; }).join('·');
-        return '<div class="lk-' + it.palace + '"><b>' + it.label + '</b> ' + name(it.from) + ' ' + (it.band === 'earth' ? '지반' : '천반') + ' <b>' + H.HANNUM[it.num] + '</b> → ' + it.sector + ' 자리' + (it.sector === '世' ? ' (원래 수를 두고 더함)' : old ? ' (원래 수 ' + old + ')' : ' (원래 수 없음)') + '</div>';
+        return '<div class="lk-' + it.palace + '"><b>' + t(it.label) + '</b> ' + t('{0} {1} {2} → {3} 자리', palaceName(it.from), t(it.band === 'earth' ? '지반' : '천반'), '<b>' + H.HANNUM[it.num] + '</b>', it.sector) +
+          ' (' + (it.sector === '世' ? t('원래 수를 두고 더함') : old ? t('원래 수 {0}', old) : t('원래 수 없음')) + ')</div>';
       }).join('');
   }
 
   function renderRules() {
     $('rule-list').innerHTML = H.RULE_NOTES.map(function (n) {
-      return '<li class="' + (n.ok ? 'ok' : 'todo') + '">' + (n.ok ? '✓ ' : '확인 필요 · ') + esc(n.text) + '</li>';
+      return '<li class="' + (n.ok ? 'ok' : 'todo') + '">' + (n.ok ? '✓ ' : t('확인 필요 · ')) + esc(t(n.text)) + '</li>';
     }).join('');
   }
 
@@ -272,7 +282,7 @@
       state.result = H.compute(input);
       err.hidden = true;
     } catch (e) {
-      err.textContent = '계산할 수 없습니다. 날짜와 시간을 확인해 주세요. (' + e.message + ')';
+      err.textContent = t('계산할 수 없습니다. 날짜와 시간을 확인해 주세요.') + ' (' + e.message + ')';
       err.hidden = false;
       return;
     }
@@ -329,6 +339,28 @@
     renderTonggi(state.result);
   });
 
+  // ------------------------------------------------------------ 언어
+  function setLang(l) {
+    // 예시 이름은 언어에 맞게 바꾸고, 직접 넣은 이름은 그대로 둠
+    var nm = form.elements.name, sample = nm.value === t('예시'), shown = state.result && state.result.input.name === t('예시');
+    I18N.set(l);
+    I18N.apply();
+    if (sample) nm.value = t('예시');
+    if (shown) state.result.input.name = t('예시');
+    $('lang-seg').querySelector('[value=' + I18N.get() + ']').checked = true;
+    $('form-error').hidden = true;
+    if (state.result) { renderSelects(state.result, true); renderAll(); renderRules(); }
+  }
+  $('lang-seg').addEventListener('change', function (e) {
+    setLang(e.target.value);
+    try { localStorage.setItem(LANG_STORE, I18N.get()); } catch (err) { /* 저장 안 돼도 계속 */ }
+  });
+  I18N.collect(document.body);
+  document.addEventListener('DOMContentLoaded', function () { // 이 파일 뒤에 붙는 업데이트 시각
+    document.querySelectorAll('body > div').forEach(I18N.collect);
+    I18N.apply();
+  });
+
   // 처음 화면: 마지막 입력값, 없으면 예시 명조
   form.elements.today.value = todayStr();
   var last = null;
@@ -336,4 +368,7 @@
   var init = last || { name: '예시', gender: 'F', calendar: 'solar', y: 1973, m: 5, d: 4, h: 21, mi: 0, solarTimeCorrection: true, juMethod: 'zhirun' };
   fillForm(init);
   run(readForm());
+  var lang = null;
+  try { lang = localStorage.getItem(LANG_STORE); } catch (e) { lang = null; }
+  if (lang) setLang(lang);
 })();
