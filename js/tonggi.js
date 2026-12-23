@@ -232,7 +232,7 @@
   }
 
   // ------------------------------------------------------------ 대운·소운 통기도
-  var LUCK_COLORS = { 11: '#fbbf24', 12: '#38bdf8' }; // 大運, 小運
+  var LUCK_COLORS = { 11: '#38bdf8', 12: '#fbbf24' }; // 大運, 小運
   var R_LUCK = 25, R_STRUCK = 14;
   /* data = Hongguk.luckTonggi(...), palaceName(p) → '8 간궁' */
   function drawLuck(svg, result, data, palaceName) {
@@ -247,8 +247,13 @@
       plain[s] = luck.length ? [] : data.sectors[s];
       // 운의 수가 들어온 칸 (一·二 와 헷갈리지 않게 선은 비스듬히 그음): 원래 수는 안쪽에 작게, 들어온 수는 바깥쪽에 크게
       if (luck.length) {
-        spread(data.sectors[s].filter(function (it) { return !it.luck; }).concat(data.struck[s]), i, 112, 33);
-        spread(luck, i, 206, 32);
+        var old = data.sectors[s].filter(function (it) { return !it.luck; }).concat(data.struck[s]);
+        if (s === '世') {
+          // 世 칸은 원래 수도 그대로 살아 있으므로 보통 크기로 두 줄까지 놓음
+          spread(old.slice(0, 2), i, 112, 33);
+          spread(old.slice(2), i, 160, 24);
+        } else spread(old, i, 112, 33);
+        spread(luck, i, s === '世' && old.length > 2 ? 226 : 206, 32);
         luck.forEach(function (it) { rad[it.palace] = R_LUCK; });
         data.struck[s].forEach(function (it) { rad[it.palace] = R_STRUCK; });
       }
@@ -288,7 +293,7 @@
       function line(dy, size, fill, text) {
         el('text', { x: q.x, y: q.y + r + dy, 'text-anchor': 'middle', 'font-size': size, 'font-weight': it.luck ? 700 : 400, fill: fill, stroke: '#121418', 'stroke-width': 3, 'paint-order': 'stroke' }, g, text);
       }
-      if (it.luck) line(14, 13, col, it.labels.join('·') + ' ' + palaceName(it.from));
+      if (it.luck) line(14, 13, col, it.label + ' ' + palaceName(it.from));
       else line(10, 9, it.self ? '#fca5a5' : '#8b9099', it.self ? '我 (地)' : H.PALACE[it.palace]);
       marksText(g, q.x + r + 3, q.y + 4, data.marks[it.palace], it.luck ? 13 : struck ? 9 : 11);
     }

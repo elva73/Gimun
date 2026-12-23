@@ -231,7 +231,7 @@ check('伏吟과 1993-09-17 국 (陰遁 白露 中元 三局)', () => {
 check('대운·소운 통기도 (1973-05-04 21:00)', () => {
   const at = (age, which) => {
     const d = H.luckTonggi(b, age, which || 'both');
-    return [d.band, d.incoming.map(i => i.labels.join('') + H.PALACE[i.from] + i.num + i.sector + d.marks[i.palace].map(v => v ? 'O' : 'X').join('') + '/' + d.struck[i.sector].map(o => o.num).join(',')).join(' ')];
+    return [d.band, d.incoming.map(i => i.label + H.PALACE[i.from] + i.num + i.sector + d.marks[i.palace].map(v => v ? 'O' : 'X').join('') + '/' + d.struck[i.sector].map(o => o.num).join(',')).join(' ')];
   };
   const soun = age => H.smallLuckPalace(age, b.smallLuck);
   for (const age of [1, 20, 41, 45, 46, 54, 75, 90]) {
@@ -240,8 +240,13 @@ check('대운·소운 통기도 (1973-05-04 21:00)', () => {
     assert.strictEqual(d.incoming[0].from, H.palaceLuckAt(b, age).palace);
     assert.strictEqual(d.incoming[d.incoming.length - 1].from, soun(age));
     for (const i of d.incoming) {
-      assert.strictEqual(i.num, b.palaces[i.from][band]);
+      assert.strictEqual(i.num, b.palaces[i.from][i.label === '小運' ? 'earth' : band]);
       assert.ok(d.sectors[i.sector].includes(i));
+      if (i.sector === '世') { // 世 칸은 원래 수를 지우지 않고 더함
+        assert.deepStrictEqual(d.struck['世'], []);
+        assert.strictEqual(d.sectors['世'].length, H.tonggi(b, band, false, true).sectors['世'].length + d.incoming.filter(x => x.sector === '世').length);
+        continue;
+      }
       // 들어온 칸의 원래 수는 모두 선을 긋고, 我(내 지반수)만 남음
       assert.ok(d.sectors[i.sector].every(o => o.luck || o.self));
       const natal = H.tonggi(b, band, false, true).sectors[i.sector].filter(o => !o.self).map(o => o.num);
@@ -249,6 +254,7 @@ check('대운·소운 통기도 (1973-05-04 21:00)', () => {
     }
   }
   assert.deepStrictEqual(at(41, 'daeun'), ['earth', '大運離10孫OXO/5']);
+  assert.deepStrictEqual(at(55, 'soun'), ['heaven', '小運艮9財XXO/4,9']); // 사용자 확인: 55세 소운은 8 간궁 지반 九
   assert.deepStrictEqual(at(54, 'daeun'), ['heaven', '大運離6官XXX/1']);
 });
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');

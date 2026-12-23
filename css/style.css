@@ -100,6 +100,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .palace { border: 1px solid #bbb; padding: 4px 6px 4px; min-height: 194px; position: relative; display: flex; flex-direction: column; gap: 1px; }
 .palace.sel-daeun { outline: 3px solid var(--blue); outline-offset: -3px; z-index: 1; }
 .palace.sel-soun { background: var(--sel); }
+.palace.sel-soun::after { content: ""; position: absolute; inset: 0; border: 3px solid #f59e0b; pointer-events: none; }
+.palace.sel-daeun.sel-soun::after { inset: 3px; }
 .p-marks { display: flex; justify-content: space-between; min-height: 16px; font-size: 11px; }
 .p-marks span.gan { background: #111; color: #fff; padding: 0 3px; margin-right: 1px; border-radius: 2px; }
 .p-marks span.zhi { background: var(--blue); color: #fff; padding: 0 3px; margin-left: 1px; border-radius: 2px; }
@@ -167,7 +169,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .luck-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-bottom: 8px; font-size: 14px; }
 .luck-bar select { max-width: 250px; }
 .luck-note { text-align: center; font-size: 14px; line-height: 1.7; font-family: var(--font-hanja); }
-.lk-11 b { color: #fbbf24; } .lk-12 b { color: #38bdf8; }
+.lk-11 b { color: #38bdf8; } .lk-12 b { color: #fbbf24; }
 .rel-toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; margin: 6px 0; }
 .rel-toggles .only-shi { color: #e9e9ea; }
 #type-toggles { display: inline-flex; flex-wrap: wrap; gap: 10px; }

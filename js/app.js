@@ -112,7 +112,7 @@
     for (var a = 1; a <= 90; a++) {
       var o = document.createElement('option');
       o.value = a;
-      o.textContent = a + '세 (' + (by + a - 1) + '年) · ' + H.PALACE[H.smallLuckPalace(a, r.smallLuck)] + '宮';
+      o.textContent = a + '세 (' + (by + a - 1) + '年) · ' + H.PALACE[H.smallLuckPalace(a, r.smallLuck)] + '宮 地' + H.HANNUM[r.palaces[H.smallLuckPalace(a, r.smallLuck)].earth];
       ss.appendChild(o);
     }
     var age = Math.min(Math.max(r.age.korean, 1), 90);
@@ -187,7 +187,7 @@
         return x.zhi + ' ' + PALACE_INFO[x.palace].split(' (')[0] + (x.weak.length ? ' <i>' + x.weak.join('·') + ' 반감</i>' : '') + (x.strong.length ? ' <em>' + x.strong.join('·') + ' 강함</em>' : '');
       }).join(', ') + '</span>';
     }).join('');
-    $('select-hint').textContent = dl ? '선택한 대운: ' + H.PALACE[dl.palace] + '宮 (' + (dl.from <= 45 ? '지반' : '천반') + ' ' + H.HANNUM[dl.num] + ') · 소운: ' + H.PALACE[sounP] + '宮' : '';
+    $('select-hint').textContent = dl ? '선택한 대운: ' + H.PALACE[dl.palace] + '宮 (' + (dl.from <= 45 ? '지반' : '천반') + ' ' + H.HANNUM[dl.num] + ') · 소운: ' + H.PALACE[sounP] + '宮 (지반 ' + H.HANNUM[r.palaces[sounP].earth] + ')' : '';
   }
 
   // ------------------------------------------------------------ 통기도
@@ -245,11 +245,10 @@
     $('luck-daeun').value = state.daeunAge;
     $('luck-soun').value = state.sounAge;
     window.Tonggi.drawLuck($('luck-tonggi'), r, d, name);
-    var bandName = d.band === 'earth' ? '지반' : '천반';
     $('luck-note').innerHTML = '<div>' + state.sounAge + '세 (' + (r.solar.y + state.sounAge - 1) + '年) · ' + (d.band === 'earth' ? '45세까지라 地盤 기준' : '46세부터라 天盤 기준') + '</div>' +
       d.incoming.map(function (it) {
         var old = d.struck[it.sector].map(function (o) { return H.HANNUM[o.num]; }).join('·');
-        return '<div class="lk-' + it.palace + '"><b>' + it.labels.join('·') + '</b> ' + name(it.from) + ' ' + bandName + ' <b>' + H.HANNUM[it.num] + '</b> → ' + it.sector + ' 자리' + (old ? ' (원래 수 ' + old + ')' : ' (원래 수 없음)') + '</div>';
+        return '<div class="lk-' + it.palace + '"><b>' + it.label + '</b> ' + name(it.from) + ' ' + (it.band === 'earth' ? '지반' : '천반') + ' <b>' + H.HANNUM[it.num] + '</b> → ' + it.sector + ' 자리' + (it.sector === '世' ? ' (원래 수를 두고 더함)' : old ? ' (원래 수 ' + old + ')' : ' (원래 수 없음)') + '</div>';
       }).join('');
   }
 
